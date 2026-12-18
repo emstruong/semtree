@@ -26,7 +26,11 @@ semforest(
 
 \item{constraints}{An optional list of covariates. See semtree code example.}
 
-\item{\dots}{Optional parameters.}
+\item{\dots}{Optional parameters. \code{seeds} can be \code{NULL}
+(default; every tree uses its own parallel-safe random number stream
+derived from the caller's \code{set.seed()}), \code{TRUE} (draw one seed
+per tree with \code{runif()} and store it in the result), or a numeric
+vector with one seed per tree (\code{length(seeds) == num.trees}).}
 }
 \value{
 A semforest object.
@@ -35,6 +39,53 @@ A semforest object.
 Grows a SEM Forest from a template model and a dataset. This may take some
 time.
 }
+\section{Parallel computation and reproducibility}{
+
+Trees are grown with \code{future.apply::future_mapply()}, so the
+parallel backend is chosen with \code{future::plan()}, for example
+\code{plan(sequential)}, \code{plan(multisession, workers = 4)},
+\code{plan(multicore, workers = 4)} (not on Windows or in RStudio), or
+\code{plan(future.mirai::mirai_multisession, workers = 4)}.
+
+Each tree gets an independent L'Ecuyer-CMRG random number stream that
+depends only on the tree's index and the caller's random number state
+(\code{future.seed = TRUE}). Bootstrap or subsample rows are drawn in the
+main session before dispatch. Hence, for a fixed \code{set.seed()}, trees,
+splits and variable importance are identical whatever the plan, the
+number of workers or the chunking, on the same machine with the same
+thread settings. We recommend calling \code{set.seed()} before
+\code{semforest()} and leaving \code{seeds = NULL}. Growing a forest
+moves the caller's random number state forward.
+
+Explicit \code{seeds} override the per-tree stream: each worker calls
+\code{set.seed(seeds[i])} while the L'Ecuyer-CMRG generator is active.
+Tree \code{i} is therefore not identical to a single \code{semtree()}
+grown with the same seed under the default Mersenne-Twister generator,
+and streams created by \code{set.seed()} are not guaranteed to be
+independent. With mirai backends, \code{mirai::daemons(seed = )} has no
+effect on the results because every tree's stream is set by future.
+
+Load balancing is controlled by \code{future.scheduling} in
+\code{\link{semforest_control}} (default \code{8} futures per worker).
+Trees often take very different times to fit, so several smaller chunks
+per worker reduce idle time. \code{1} restores the old static chunking
+(lowest overhead; useful with very large data, because the model and the
+data are sent with every future); \code{Inf} sends one tree per future.
+This setting affects speed only.
+
+Threads: OpenMx reads \code{OMP_NUM_THREADS} in every worker, and
+multithreaded BLAS libraries (e.g., OpenBLAS) are not limited in
+multisession workers, so \code{W} workers can start many more threads
+than cores. To avoid oversubscription, limit threads in workers. Workers
+inherit the environment variables set before they are started, e.g.,
+\code{Sys.setenv(OPENBLAS_NUM_THREADS = "1", OMP_NUM_THREADS = "1")}
+followed by \code{plan(multisession, workers = 4)}. Alternatively, use
+\code{plan(cluster, workers = parallelly::makeClusterPSOCK(4, rscript_envs
+= c(OPENBLAS_NUM_THREADS = "1", OMP_NUM_THREADS = "1")))}. Note that
+\code{plan(multisession)} does not pass \code{rscript_envs} on to its
+workers.
+}
+
 \references{
 Brandmaier, A.M., Prindle, J. J., McArdle, J. J., &
 Lindenberger, U. (2016). Theory-guided exploration with structural equation

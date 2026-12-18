@@ -50,7 +50,7 @@ check.semtree.control <- function(control, fail = TRUE) {
 
 check.semforest.control <- function(control, fail = TRUE) {
   attr <- attributes(control)$names
-  def.attr <- attributes(semforest.control())$names
+  def.attr <- attributes(semforest_control())$names
 
   if ((length(intersect(attr, def.attr)) != length(attr))) {
     unknown <- setdiff(attr, def.attr)

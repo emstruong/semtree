@@ -16,6 +16,10 @@
 #' marginal variable importance.
 #' @param strict Boolean. Default is TRUE. Only consider estimates from models if there were no model convergence problems. Otherwise, partial results are used, which may incur some downward bias.
 #' @param \dots Optional arguments.
+#' @details Trees are evaluated in parallel with the current
+#' \code{future::plan()}, using the \code{future.scheduling} setting stored in
+#' the forest's control object; see the section on parallel computation and
+#' reproducibility in \code{\link{semforest}}.
 #' @seealso \code{\link{varimpConvergencePlot}}
 #' @author Andreas M. Brandmaier, John J. Prindle
 #' @references Brandmaier, A.M., Oertzen, T. v., McArdle, J.J., & Lindenberger,
@@ -83,7 +87,8 @@ varimp <- function(forest,
     ),
     SIMPLIFY = FALSE,
     USE.NAMES = TRUE,
-    future.seed = TRUE
+    future.seed = TRUE,
+    future.scheduling = forest_scheduling(forest$control)
   )
 
   elapsed <- proc.time() - start.time
@@ -113,7 +118,8 @@ varimp <- function(forest,
         max.level = 1
       ),
       SIMPLIFY = FALSE,
-      USE.NAMES = T
+      USE.NAMES = T,
+      future.seed = TRUE
     )
     
     result$importance.level1 <-

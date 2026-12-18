@@ -7,6 +7,7 @@ print.semforest.control <- function(x, ...)
 
 	cat("Number of Trees: ", x$num.trees,"\n")
 	cat("Sampling: ", x$sampling,"\n");
-	cat("Comparisons per Node:", x$mtry,"\n\n")
+	cat("Comparisons per Node:", x$mtry,"\n")
+	cat("Chunks per parallel worker:", forest_scheduling(x),"\n\n")
 	print.semtree.control(x$semtree.control)
 }

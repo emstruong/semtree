@@ -168,3 +168,67 @@ plot(vim)
 
 After the forest is built, `future::plan(old_plan)` (triggered via `on.exit`) returns the
 session to its prior parallel configuration.
+
+## Reproducibility
+
+Every tree gets its own L'Ecuyer-CMRG random number stream that depends only
+on the tree's position in the forest and on the random number state when
+`semforest()` is called. The bootstrap or subsample rows are drawn in the main
+session before any work is sent to workers. Therefore, after the same
+`set.seed()`, you get identical trees, splits and variable importance with
+`plan(sequential)`, `plan(multisession)`, `plan(multicore)` or
+`plan(future.mirai::mirai_multisession)`, with any number of workers and any
+`future.scheduling`, as long as the forest is run on the same machine with the
+same thread settings. Call `set.seed()` before `semforest()` (and before
+`varimp()`) and leave the `seeds` argument at its default `NULL`.
+
+If you pass explicit `seeds` (one per tree), they override the per-tree
+streams: each worker calls `set.seed(seeds[i])` while the L'Ecuyer-CMRG
+generator is active. Note that `mirai::daemons(seed = )` has no effect on the
+results, because the future framework sets the stream of every tree.
+
+## Load balancing
+
+SEM trees can take very different times to fit. By default
+(`future.scheduling = 8` in `semforest_control()`), the trees are split into
+about eight chunks per worker, so a worker that finishes early picks up more
+work instead of idling. `future.scheduling = 1` restores the older static
+chunking with one chunk per worker; it has the lowest overhead and can be
+preferable for very large data sets, because the model and the data are sent
+with every chunk. `future.scheduling = Inf` sends every tree separately. This
+setting changes speed only, never results.
+
+```{r, eval=FALSE}
+control <- semforest_control(num.trees = 200, future.scheduling = 8)
+```
+
+The `future.mirai` package provides a low-latency backend:
+
+```{r, eval=FALSE}
+future::plan(future.mirai::mirai_multisession, workers = 4)
+```
+
+## Threads
+
+OpenMx reads the `OMP_NUM_THREADS` environment variable in every worker, and
+multithreaded BLAS libraries such as OpenBLAS are not limited inside
+multisession workers. With `W` workers, the total number of threads can then
+exceed the number of cores and slow everything down. Limiting each worker to
+a single thread usually gives the best throughput. Workers inherit environment
+variables that are set before they are started:
+
+```{r, eval=FALSE}
+Sys.setenv(OPENBLAS_NUM_THREADS = "1", OMP_NUM_THREADS = "1")
+future::plan(future::multisession, workers = 4)
+```
+
+Alternatively, set the variables only for the workers of a PSOCK cluster
+(`plan(multisession)` itself does not pass `rscript_envs` on to its workers):
+
+```{r, eval=FALSE}
+cl <- parallelly::makeClusterPSOCK(
+  4,
+  rscript_envs = c(OPENBLAS_NUM_THREADS = "1", OMP_NUM_THREADS = "1")
+)
+future::plan(future::cluster, workers = cl)
+```

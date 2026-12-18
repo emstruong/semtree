@@ -45,6 +45,8 @@ Suggests:
     psychTools,
     testthat,
     future,
+    future.mirai,
+    parallelly,
     ctsem,
     ctsemOMX
 Description: SEM Trees and SEM Forests -- an extension of model-based decision

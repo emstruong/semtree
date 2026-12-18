@@ -11,6 +11,14 @@
 #' @param mtry Number of subsampled covariates at each node.
 #' @param remove_dead_trees Remove trees from forest that had runtime errors
 #' @param logfile Boolean/Character. If FALSE, no log file is written. Otherwise a logfile is written to the path given in this argument.
+#' @param future.scheduling Average number of futures (chunks) per parallel
+#'   worker, passed to \code{future.apply::future_mapply()} when growing the
+#'   forest and when computing variable importance. \code{1} gives the old
+#'   static chunking (one chunk per worker); \code{Inf} gives one tree per
+#'   future (best load balancing, highest overhead). The default \code{8}
+#'   balances uneven tree fitting times at a bounded overhead. Affects speed
+#'   only, never results. See the section on parallel computation in
+#'   \code{\link{semforest}}.
 #' @author Andreas M. Brandmaier, John J. Prindle
 #' @references Brandmaier, A.M., Oertzen, T. v., McArdle, J.J., & Lindenberger,
 #' U. (2013). Structural equation model trees. \emph{Psychological Methods},
@@ -23,8 +31,13 @@ semforest_control <-
            control = NA,
            mtry = 2,
            remove_dead_trees = TRUE,
-           logfile = FALSE)
+           logfile = FALSE,
+           future.scheduling = 8)
   {
+    if (!is.numeric(future.scheduling) || length(future.scheduling) != 1 ||
+        is.na(future.scheduling) || future.scheduling < 1) {
+      ui_stop("future.scheduling must be a single number >= 1, or Inf.")
+    }
     
     options <- list()
     options$num.trees <- num.trees
@@ -46,6 +59,7 @@ semforest_control <-
       options$semtree.control <- control
     }
     options$remove_dead_trees <- remove_dead_trees
+    options$future.scheduling <- future.scheduling
     class(options) <- "semforest.control"
     return(options)
   }

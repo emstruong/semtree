@@ -41,6 +41,12 @@ marginal variable importance.}
 A function to calculate relative variable importance for selecting node
 splits over a \code{\link{semforest}} object.
 }
+\details{
+Trees are evaluated in parallel with the current
+\code{future::plan()}, using the \code{future.scheduling} setting stored in
+the forest's control object; see the section on parallel computation and
+reproducibility in \code{\link{semforest}}.
+}
 \references{
 Brandmaier, A.M., Oertzen, T. v., McArdle, J.J., & Lindenberger,
 U. (2013). Structural equation model trees. \emph{Psychological Methods},

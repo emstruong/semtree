@@ -13,7 +13,8 @@ semforest_control(
   control = NA,
   mtry = 2,
   remove_dead_trees = TRUE,
-  logfile = FALSE
+  logfile = FALSE,
+  future.scheduling = 8
 )
 }
 \arguments{
@@ -28,6 +29,15 @@ semforest_control(
 \item{remove_dead_trees}{Remove trees from forest that had runtime errors}
 
 \item{logfile}{Boolean/Character. If FALSE, no log file is written. Otherwise a logfile is written to the path given in this argument.}
+
+\item{future.scheduling}{Average number of futures (chunks) per parallel
+worker, passed to \code{future.apply::future_mapply()} when growing the
+forest and when computing variable importance. \code{1} gives the old
+static chunking (one chunk per worker); \code{Inf} gives one tree per
+future (best load balancing, highest overhead). The default \code{8}
+balances uneven tree fitting times at a bounded overhead. Affects speed
+only, never results. See the section on parallel computation in
+\code{\link{semforest}}.}
 }
 \description{
 A SEM Forest control object to tune parameters of the forest learning
