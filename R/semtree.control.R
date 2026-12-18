@@ -89,23 +89,28 @@
 #' uses the asymptotic strucchange tests (maxLM for metric, maxLMo for
 #' ordered and LM for unordered covariates). `"permutation"` uses Monte Carlo
 #' conditional inference (permutation) tests (Hothorn, Hornik &
-#' Zeileis, 2006): libcoin for metric and ordered covariates (maximum over
-#' the admissible ordered cut points) and `coin::independence_test()` for
+#' Zeileis, 2006): for metric and ordered covariates the maximum over the
+#' admissible ordered cut points of the conditional statistic (as in
+#' `libcoin::doTest(ordered = TRUE)`, computed from cumulative score sums,
+#' so memory grows linearly with n), and `coin::independence_test()` for
 #' unordered covariates. The node model is fitted once and its case-wise
 #' scores are computed and decorrelated once; the resamples permute the
 #' assignment of covariate values to the decorrelated score rows, so there is
-#' no refitting. Requires the suggested packages coin and libcoin. The
-#' p-values are used as coin/libcoin return them (currently b/B, which can be
-#' 0; a p-value of 0 is handled by the same likelihood-ratio tie-break as an
-#' asymptotic p-value of 0). The smallest non-zero p-value is 1/B, which
-#' matters with `bonferroni = TRUE`. `par.contrib` holds the asymptotic
-#' per-parameter contributions at the cut point selected by the permutation
-#' test; they do not sum to the permutation statistic. For metric covariates,
-#' `strucchange.from`, `strucchange.to` and `min.bucket` are combined into a
-#' symmetric minimum group size and only cut points that can actually be
-#' made (between distinct covariate values) are evaluated; for ordered
-#' covariates only `min.bucket` applies, as in the asymptotic test. For
-#' reproducible trees and forests call `set.seed()` before `semtree()` or
+#' no refitting. Requires the suggested package coin. The p-values are the
+#' Monte Carlo p-values b/B (b of B resampled statistics at least as large as
+#' the observed one), as coin returns them; they can be 0, and the smallest
+#' non-zero p-value is 1/B, which matters with `bonferroni = TRUE`. Ties
+#' between covariates with p-value 0 are broken by the likelihood ratio of
+#' the split (by the test statistic without a likelihood, e.g. WLS), as for
+#' the asymptotic tests, but the p-value stays b/B. `par.contrib` holds the
+#' asymptotic per-parameter contributions at the cut point selected by the
+#' permutation test; they do not sum to the permutation statistic. For
+#' metric covariates, `strucchange.from`, `strucchange.to` and `min.bucket`
+#' give the same range of left-group sizes as in the asymptotic test, but
+#' only cut points that can actually be made (between distinct covariate
+#' values) are evaluated; for ordered covariates only `min.bucket` applies,
+#' and (unlike the asymptotic test) a single admissible cut point is tested.
+#' For reproducible trees and forests call `set.seed()` before `semtree()` or
 #' `semforest()`.
 #' @param permutation.teststat Character. Test statistic of the permutation
 #' score tests (used only with `score.test = "permutation"`). `"quadratic"`
@@ -118,11 +123,16 @@
 #' `c("maximum", site = "quadratic")`; without it, unlisted covariates use
 #' `"quadratic"`. The `"scalar"` statistic of coin is not offered because
 #' it needs a one-dimensional linear statistic (it is not an analogue of
-#' maxLM or LM, and signs cancel across parameters). The cut point is always
-#' the one selected by the same statistic.
+#' maxLM or LM, and signs cancel across parameters). For metric and ordered
+#' covariates the cut point is selected by the same statistic; for unordered
+#' covariates with more than two levels the partition is always selected by
+#' the asymptotic (quadratic) LM search of the asymptotic test, and only the
+#' omnibus statistic and its p-value come from coin.
 #' @param permutation.nresample Integer. Number of Monte Carlo resamples B of
-#' the permutation score tests (default: 9999). The cost is roughly 2 seconds
-#' per metric covariate per node for n = 400 and B = 9999.
+#' the permutation score tests (default: 9999). Time and memory grow
+#' linearly with n, B and the number of (focus) parameters; with 7
+#' parameters and B = 9999, one metric covariate in one node takes about
+#' 2.5 seconds for n = 400 and 17 seconds for n = 4000.
 #' @return A control object containing a list of the above parameters.
 #' @author Andreas M. Brandmaier, John J. Prindle, Manuel Arnold
 #' @seealso \code{\link{semtree}}

@@ -7,7 +7,7 @@
 - Score-guided trees and forests can use Monte Carlo permutation (conditional
   inference) score tests:
   `semtree_control(score.test = "permutation", permutation.teststat, permutation.nresample)`,
-  via coin/libcoin; the default remains the asymptotic strucchange tests.
+  via coin; the default remains the asymptotic strucchange tests.
 
 # semtree 0.10.0 (2026)
 

@@ -152,7 +152,8 @@ ScoreSplit <- function(model = NULL, mydata = NULL, control = NULL,
                              ))
       
       # 26.08.2022: Perform likelihood ratio test if p = 0
-      # (permutation p-values are used as coin/libcoin return them, b/B)
+      # (permutation: the Monte Carlo p-value b/B is kept, the likelihood
+      #  ratio only breaks ties between covariates with p = 0)
       # (only possible with a likelihood; for WLS etc. keep p = 0 and
       #  break ties between covariates via the score test statistic)
       pval <- test.results$p.value
@@ -172,6 +173,11 @@ ScoreSplit <- function(model = NULL, mydata = NULL, control = NULL,
                             drop = FALSE]
           subset2 <- mydata[test.results$best_partition, -meta$covariate.ids,
                             drop = FALSE]
+        } else if (permutation && level == "dummy") {
+          # unordered: split by level, as growTree() does
+          is_first <- mydata_sorted[, cur_col] == test.results$cutpoint
+          subset1 <- mydata_sorted[is_first, -meta$covariate.ids, drop = FALSE]
+          subset2 <- mydata_sorted[!is_first, -meta$covariate.ids, drop = FALSE]
         } else {
           subset1 <- mydata_sorted[mydata_sorted[, cur_col] <= test.results$cutpoint,
                                    -meta$covariate.ids, drop = FALSE]
@@ -182,8 +188,10 @@ ScoreSplit <- function(model = NULL, mydata = NULL, control = NULL,
                                   subset2 = subset2, control = control,
                                   invariance = invariance)
         LL.ratio <- LL.baseline - LL.return
-        test.results$p.value <- pchisq(q = LL.ratio[1], df = scus$nreg,
-                                       lower.tail = FALSE)
+        if (!permutation) {
+          test.results$p.value <- pchisq(q = LL.ratio[1], df = scus$nreg,
+                                         lower.tail = FALSE)
+        }
       } else {
         LL.ratio <- NA
       }

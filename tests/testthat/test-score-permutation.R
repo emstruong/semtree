@@ -3,7 +3,6 @@
 
 skip_on_cran()
 skip_if_not_installed("coin")
-skip_if_not_installed("libcoin")
 
 library(semtree)
 library(lavaan)
@@ -185,6 +184,84 @@ test_that("metric permutation test only evaluates realizable splits", {
   expect_equal(test$statistic, 12.86757, tolerance = 1e-4)
   expect_equal(test$cutpoint, 0.5)
   expect_identical(sum(noise$cov_sort <= test$cutpoint), 210L)
+})
+
+test_that("metric and ordinal engines reproduce libcoin's maxstat", {
+  skip_if_not_installed("libcoin")
+  set.seed(3)
+  cases <- list(
+    metric_ties = sorted_process(round(rnorm(lgcm_n), 1)),
+    ordinal = sorted_process(factor(sample(1:6, lgcm_n, TRUE), ordered = TRUE))
+  )
+  for (case in cases) {
+    values <- as.numeric(case$cov_sort)
+    codes <- match(values, unique(values))
+    for (teststat in c("quadratic", "maximum")) {
+      ours <- semtree:::maxstat_permutation(
+        codes,
+        case$scus,
+        lower = 40,
+        upper = lgcm_n - 40,
+        teststat = teststat,
+        nresample = 99L
+      )
+      theirs <- libcoin::LinStatExpCov(
+        X = codes,
+        Y = semtree:::permuted_scores(case$scus),
+        nresample = 99L
+      ) |>
+        libcoin::doTest(teststat = teststat, ordered = TRUE, minbucket = 40)
+      expect_equal(ours$statistic, theirs$TestStatistic, tolerance = 1e-10)
+      expect_identical(ours$index, as.integer(theirs$index))
+    }
+  }
+})
+
+test_that("metric admissible range is the one of sctest_continuous()", {
+  # only one realizable cut, after 45 of 400 cases: inside [from * n, to * n]
+  # for from = 0.1, outside for from = 0.15
+  one_cut <- sorted_process(as.numeric(seq_len(lgcm_n) > 45))
+  run <- function(from, to) {
+    semtree:::sctest_continuous_permutation(
+      one_cut$cov_sort,
+      one_cut$scus,
+      from = from,
+      to = to,
+      min.bucket = 0,
+      teststat = "quadratic",
+      nresample = 99L
+    )
+  }
+  asym <- semtree:::sctest_continuous(
+    one_cut$cov_sort,
+    one_cut$scus,
+    0.1,
+    0.85,
+    0
+  )
+  inside <- run(0.1, 0.85)
+  expect_false(is.na(inside$statistic))
+  expect_equal(inside$cutpoint, asym$cutpoint)
+  expect_true(is.na(run(0.15, 0.85)$statistic))
+})
+
+test_that("metric permutation test needs memory linear in n", {
+  # libcoin's K-level covariance would need about (n * q)^2 * 8 bytes here
+  set.seed(1)
+  n <- 20000
+  increments <- matrix(rnorm(n * 3), n)
+  scus <- list(process = rbind(0, apply(increments, 2, cumsum)), nobs = n)
+  test <- semtree:::sctest_continuous_permutation(
+    sort(rnorm(n)),
+    scus,
+    0.15,
+    0.85,
+    0,
+    "quadratic",
+    9L
+  )
+  expect_true(is.finite(test$statistic))
+  expect_equal(test$p.value * 9, round(test$p.value * 9))
 })
 
 test_that("dummy permutation test is coin's independence_test", {
@@ -554,6 +631,36 @@ test_that("permutation score forests are reproducible with set.seed()", {
     forest$forest |> lapply(\(tree) list(tree$rule, tree$p))
   }
   expect_identical(grow(), grow())
+})
+
+test_that("unordered binary covariates with p = 0 are selected", {
+  # regression test: the p == 0 likelihood-ratio tie-break used to subset an
+  # unordered factor with "<=", which dropped the covariate
+  set.seed(5)
+  n <- 400
+  dat <- data.frame(
+    grp = factor(sample(c("a", "b"), n, replace = TRUE)),
+    noise = rnorm(n)
+  )
+  dat$y <- rnorm(n) + ifelse(dat$grp == "b", 1, 0)
+  fit <- lavaan::lavaan("y ~~ y; y ~ 1", data = dat)
+  set.seed(1)
+  expect_no_warning(utils::capture.output(
+    tree <- semtree(
+      fit,
+      dat,
+      control = biv_control(max.depth = 1)
+    )
+  ))
+  expect_identical(tree$rule$name, "grp")
+  # the Monte Carlo p-value b/B is kept (not replaced by an LR p-value)
+  expect_identical(tree$p, 0)
+})
+
+test_that("permutation tree p-values stay on the 1/B grid", {
+  set.seed(1)
+  tree <- semtree(biv_fit, biv, control = biv_control(max.depth = 1))
+  expect_equal(tree$p * 99, round(tree$p * 99))
 })
 
 # ---- 14. default behaviour unchanged ----
