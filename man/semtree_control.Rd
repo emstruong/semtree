@@ -176,7 +176,16 @@ q degrees of freedom and factors with K levels one with q (K - 1)
 degrees of freedom (q: number of (focus) parameters). Ties are therefore
 won more often by covariates with many cut points or many levels (e.g. a
 fine-grained recoding of a coarser covariate), which reintroduces some of
-the variable-selection bias that comparing p-values avoids. Ties are
+the variable-selection bias that comparing p-values avoids. This is the
+rule partykit::ctree uses (it breaks ties in its p-value criterion by the
+raw test statistic). Further pitfalls: with a per-covariate
+`permutation.teststat`, a "quadratic" statistic is compared with a
+"maximum" one, which are on different scales altogether; ties at the
+1/(B + 1) floor only say that both covariates beat every resample, so
+which one wins says little about which effect is stronger, and the result
+can depend on `permutation.nresample` (a larger B makes such ties rarer).
+Inspect `node$result$score.ties` before interpreting the chosen covariate
+at a tied node. Ties are
 stored in the node as `node$result$score.ties`, a data frame with
 columns `covariate`, `p.value`, `statistic` and `selected` (absent
 without ties). If the tied p-value is at most `alpha`, the tie is also

@@ -11,8 +11,9 @@
   covariates); the default remains the asymptotic strucchange tests.
   Monte Carlo p-values of 0 are reported as 1/(B + 1) (temporarily, until
   coin/libcoin do this themselves); covariates tied at the best p-value are
-  ranked by their test statistic (which favours covariates with many cut
-  points or levels), with a message at nodes that can split, and the ties
+  ranked by their test statistic, as in partykit::ctree (which favours
+  covariates with many cut points or levels, and compares statistics on
+  different scales; see `?semtree_control`), with a message at nodes that can split, and the ties
   are stored in `node$result$score.ties`.
 
 # semtree 0.10.0 (2026)

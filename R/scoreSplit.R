@@ -201,7 +201,11 @@ ScoreSplit <- function(model = NULL, mydata = NULL, control = NULL,
       if (permutation) {
         # permutation p-values are never 0, so the likelihood-ratio
         # tie-break above never refits; equal p-values (e.g. several at the
-        # 1 / (B + 1) floor) are broken by the larger test statistic
+        # 1 / (B + 1) floor) are broken by the larger test statistic, as in
+        # partykit::ctree. Pitfall: statistics of different covariate types
+        # (max over cut points; q or q (K - 1) df; quadratic vs maximum) are
+        # not on one scale, so ties favour covariates with many cut points or
+        # levels; the ties are reported and kept in result$score.ties
         permutation_results <- rbind(permutation_results, data.frame(
           covariate = cur.name, p.value = pval, statistic = ts))
         is_best <- isTRUE(pval < p.max |
