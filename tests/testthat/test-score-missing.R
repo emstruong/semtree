@@ -167,7 +167,7 @@ test_that("OpenMx models with definition variables and missing model variables a
   )
 })
 
-test_that("a covariate with missing values is tested on the refitted model", {
+test_that("a covariate with missing values is tested on re-centred node scores with OPG", {
   set.seed(3)
   n <- 400
   z <- rnorm(n)
@@ -177,20 +177,40 @@ test_that("a covariate with missing values is tested on the refitted model", {
   z[1:100] <- NA
   d <- data.frame(y = y, x2 = x2, z = z)
   model <- "y ~~ y; y ~ 1; x2 ~~ x2; x2 ~ 1"
-  ctrl <- semtree_control(method = "score", max.depth = 1)
+  fit <- lavaan(model, data = d, missing = "ml")
+  opg_ctrl <- semtree_control(
+    method = "score",
+    max.depth = 1,
+    min.N = 20,
+    min.bucket = 10,
+    strucchange.to = 0.85
+  )
   tree <- suppressWarnings(semtree(
-    lavaan(model, data = d, missing = "ml"),
+    fit,
     data = d,
-    control = ctrl
+    predictors = "z",
+    control = opg_ctrl
   ))
-  observed <- d[!is.na(d$z), ]
-  tree_observed <- suppressWarnings(semtree(
-    lavaan(model, data = observed, missing = "ml"),
-    data = observed,
-    control = ctrl
-  ))
-  expect_equal(tree$caption, tree_observed$caption)
-  expect_equal(tree$p, tree_observed$p)
+  observed <- !is.na(d$z)
+  scores <- lavScores(fit, remove.empty.cases = FALSE)[observed, ]
+  scores <- sweep(scores, 2, colMeans(scores))
+  index <- order(d$z[observed])
+  scus <- gefp_semtree(
+    x = fit,
+    order.by = d$z[observed][index],
+    vcov = NULL,
+    scores = scores[index, ],
+    decorrelate = TRUE,
+    sandwich = FALSE
+  )
+  expected <- sctest_continuous(
+    cov_sort = d$z[observed][index],
+    scus = scus,
+    from = opg_ctrl$strucchange.from,
+    to = opg_ctrl$strucchange.to,
+    min.bucket = opg_ctrl$min.bucket
+  )
+  expect_equal(tree$p, expected$p.value)
 })
 
 test_that("a sparsely observed covariate is skipped, not the whole node", {

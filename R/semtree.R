@@ -424,10 +424,6 @@ semtree <- function(model, data = NULL, control = NULL, constraints = NULL,
       ui_stop("Score tests for ctsem models and for OpenMx models with ",
               "definition variables require model variables without missing values.")
     }
-    # ctsem models cannot be refitted on the cases observed on a covariate
-    if (control$sem.prog == "ctsem" && anyNA(data[, covariate.ids, drop = FALSE])) {
-      ui_stop("Score tests for ctsem models require predictors without missing values.")
-    }
     if (control$use.all && control$sem.prog != "OpenMx") {
       ui_stop("use.all = TRUE is only available for OpenMx models. ",
               "Use num_surrogates > 0 to route cases missing on a split variable.")

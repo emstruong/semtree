@@ -6,15 +6,16 @@
 - New vignette for helper functions
 - Score-based tests (`method = "score"`) support missing data:
   - Predictors may have missing values. Each predictor is tested on the
-    cases observed on it; if this drops cases, the model is refitted on
-    these cases first (as with `method = "naive"`). Predictors observed on
-    fewer than `min.N` cases are skipped with a warning.
+    cases observed on it; if this drops cases, their scores are re-centred
+    and decorrelated with their empirical covariance (OPG). Predictors
+    observed on fewer than `min.N` cases are skipped with a warning; with
+    `bonferroni = TRUE` they still count as tests.
   - Missing values in the model variables are supported for lavaan models
     (listwise deletion or FIML) and OpenMx models with FIML (casewise FIML
     scores). Score rows are matched to the cases of the data, so cases
     deleted by lavaan no longer make the tree silently stop at the root.
     OpenMx models with definition variables and ctsem models still require
-    complete model variables (ctsem models also complete predictors).
+    complete model variables.
   - Size of the tests is only guaranteed if missingness of the model
     variables does not depend on the predictors beyond what the model
     implies (MCAR or MAR given the model variables).

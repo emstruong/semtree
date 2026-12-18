@@ -27,23 +27,52 @@ ScoreSplit <- function(model = NULL, mydata = NULL, control = NULL,
   level_max <- NA
   test_max <- NA
   
-  # Compute scores and the matrix that decorrelates them
-  node_input <- score_input(model, control)
-  if (is.null(node_input)) return(NULL)
-  Scores <- node_input$scores
-  vcov. <- node_input$vcov
+  # Compute scores
+  Scores <- switch(control$sem.prog,
+                   "OpenMx" = mxScores(model, control = control),
+                   "lavaan" = lavScores(model, remove.empty.cases = FALSE),
+                   "ctsem" = ctsemScores(model))
   
-  # one row of scores per row of mydata
+  # one row of scores per row of mydata; cases the model did not use
+  # (listwise deleted, or empty on all model variables) get NA scores
+  if (control$sem.prog == "lavaan") {
+    Scores[unlist(lavaan::lavInspect(model, "empty.idx")), ] <- NA
+  }
   if (NROW(Scores) != nrow(mydata)) {
     ui_stop("The score matrix has ", NROW(Scores), " rows but the data have ",
             nrow(mydata), " rows. Scores cannot be matched to cases.")
+  }
+  
+  # label scores from lavaan models
+  # removes duplicate parameter names
+  if (control$sem.prog == "lavaan") {
+    unique_par_names <- unique(names(lavaan::coef(model)))
+    colnames(Scores) <- unique_par_names
+  }
+  
+  # Number of cases in the node
+  n_obs <- sum(stats::complete.cases(Scores))
+  
+  # get covariance matrix of the model parameters
+  # non-ML lavaan fits (e.g. WLS): decorrelate with the empirical
+  # covariance of the scores (OPG), as strucchange::gefp() does by default
+  if (control$sem.prog == "lavaan" && model@Options$estimator != "ML") {
+    vcov. <- NULL
+  } else {
+    vcov. <- tryCatch({
+      solve(vcov_semtree(model) * n_obs)
+    }, error = function(e) {
+      ui_fail("An error occured inverting the vcov model matrix when computing scores! Nobs=", n_obs, " Aborting.")
+      NULL
+    })
+    if (is.null(vcov.)) return(NULL)
+    vcov. <- strucchange::root.matrix(vcov.)
   }
   
   ############################################
   # main loop with calls to sctest_semtree() #
   # each iteration evaluates a covariate     #
   ############################################
-  node_model <- model
   node_data <- mydata
   node_scores <- Scores
   node_vcov <- vcov.
@@ -51,11 +80,13 @@ ScoreSplit <- function(model = NULL, mydata = NULL, control = NULL,
   for (cur_col in cmp.column.ids) {
     
     # test each covariate on the cases used by the model and observed on it
-    # (as partykit::ctree does). If this drops cases, refit the model on the
-    # cases observed on the covariate (as naiveSplit() does) and use its scores
+    # (as partykit::ctree does). If this drops cases, re-center their scores so
+    # the score process is tied down again, and decorrelate with their
+    # empirical covariance (OPG). OPG stays valid when the cases observed on
+    # the covariate are a selected sample, unlike the model-based information
+    # of a refit on these cases
     observed <- model_rows & !is.na(node_data[, cur_col])
     drops_cases <- sum(observed) < sum(model_rows)
-    model <- node_model
     mydata <- node_data
     Scores <- node_scores
     vcov. <- node_vcov
@@ -64,30 +95,19 @@ ScoreSplit <- function(model = NULL, mydata = NULL, control = NULL,
       Scores <- node_scores[observed, , drop = FALSE]
     }
     if (drops_cases) {
-      cov_name <- colnames(node_data)[cur_col]
+      # too few cases for a full-rank OPG
       if (sum(observed) < control$min.N) {
-        ui_warn("Skipping the score test of ", cov_name, ": only ",
-                sum(observed), " cases are observed on it.")
+        ui_warn(
+          "Skipping the score test of ",
+          colnames(node_data)[cur_col],
+          ": only ",
+          sum(observed),
+          " cases are observed on it."
+        )
         next
       }
-      refit <- missingDataModel(node_model, node_data, cur_col) |>
-        safeRunAndEvaluate(return.model = TRUE)
-      refit_input <- NULL
-      if (is.list(refit)) {refit_input <- score_input(refit$model, control)}
-      if (is.null(refit_input)) {
-        ui_warn("Skipping the score test of ", cov_name, ": the model could ",
-                "not be refitted on the cases observed on it.")
-        next
-      }
-      model <- refit$model
-      Scores <- refit_input$scores
-      Scores <- Scores[stats::complete.cases(Scores), , drop = FALSE]
-      vcov. <- refit_input$vcov
-      if (NROW(Scores) != nrow(mydata)) {
-        ui_stop("The refitted model for ", cov_name, " has scores for ",
-                NROW(Scores), " cases but ", nrow(mydata),
-                " cases are observed on it. Scores cannot be matched to cases.")
-      }
+      Scores <- sweep(Scores, 2, colMeans(Scores))
+      vcov. <- NULL
     }
     
     covariate <- mydata[,cur_col]
@@ -176,6 +196,11 @@ ScoreSplit <- function(model = NULL, mydata = NULL, control = NULL,
         LL.ratio <- test.results$statistic
       } else if (test.results$p.value == 0) {
         LL.baseline <- minus2logLik_from_fitted_models(model)
+        # baseline on the cases observed on the covariate, as in naiveSplit()
+        if (drops_cases) {
+          missing_model <- missingDataModel(model, node_data, cur_col)
+          LL.baseline <- safeRunAndEvaluate(missing_model)
+        }
         if (level == "multinomial") {
           subset1 <- mydata[!test.results$best_partition, -meta$covariate.ids,
                             drop = FALSE]
@@ -249,44 +274,4 @@ ScoreSplit <- function(model = NULL, mydata = NULL, control = NULL,
               col.max = col.max, type.max = type.max, n.comp = n.comp,
               btn.matrix = btn.matrix, invariance.filter = NULL, p.max = p.max,
               LL.ratio.max = LL.ratio.max, par.contrib = par.contrib))
-}
-
-
-
-# Scores of a fitted model, one row per case of its data (NA for cases the
-# model did not use), and the root of the inverse covariance matrix of the
-# parameters that decorrelates them (NULL: use the empirical covariance of
-# the scores). Returns NULL if the covariance matrix cannot be inverted.
-score_input <- function(model, control) {
-  
-  scores <- switch(control$sem.prog,
-                   "OpenMx" = mxScores(model, control = control),
-                   "lavaan" = lavScores(model, remove.empty.cases = FALSE),
-                   "ctsem" = ctsemScores(model))
-  
-  # lavaan models: cases empty on all model variables get NA scores, and
-  # duplicate parameter names are removed (single-group models only: for
-  # multigroup models, score rows and empty.idx are per group)
-  if (control$sem.prog == "lavaan") {
-    scores[unlist(lavaan::lavInspect(model, "empty.idx")), ] <- NA
-    colnames(scores) <- unique(names(lavaan::coef(model)))
-  }
-  
-  # Number of cases used by the model
-  n_obs <- sum(stats::complete.cases(scores))
-  
-  # get covariance matrix of the model parameters
-  # non-ML lavaan fits (e.g. WLS): decorrelate with the empirical
-  # covariance of the scores (OPG), as strucchange::gefp() does by default
-  if (control$sem.prog == "lavaan" && model@Options$estimator != "ML") {
-    return(list(scores = scores, vcov = NULL))
-  }
-  vcov. <- tryCatch({
-    solve(vcov_semtree(model) * n_obs)
-  }, error = function(e) {
-    ui_fail("An error occured inverting the vcov model matrix when computing scores! Nobs=", n_obs, " Aborting.")
-    NULL
-  })
-  if (is.null(vcov.)) return(NULL)
-  list(scores = scores, vcov = strucchange::root.matrix(vcov.))
 }
