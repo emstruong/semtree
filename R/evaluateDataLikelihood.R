@@ -144,7 +144,8 @@ evaluateDataLikelihood <-
      
         
         tryCatch({
-          modelrun <- do.call(lavaan::lavaan, c(
+          fitfun <- lavaan::lavaan
+          modelrun <- do.call("fitfun", c(
             list(
               quote(lavaan::parTable(model)),
               data = quote(data),

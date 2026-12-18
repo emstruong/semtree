@@ -196,8 +196,10 @@ test_that("call sites return the same values", {
   s1 <- HolzingerSwineford1939[1:150, ]
   s2 <- HolzingerSwineford1939[151:301, ]
   fast_ll <- lav_multigroup(labelled, s1, s2, c("l2", "l3"))
-  local_mocked_bindings(lavaan_fit_options = function(...) list())
-  slow_ll <- lav_multigroup(labelled, s1, s2, c("l2", "l3"))
+  slow_ll <- local({
+    local_mocked_bindings(lavaan_fit_options = function(...) list())
+    lav_multigroup(labelled, s1, s2, c("l2", "l3"))
+  })
   expect_identical(fast_ll, slow_ll)
 
   # exported fitSubmodels(return.models = TRUE) still returns full fits
