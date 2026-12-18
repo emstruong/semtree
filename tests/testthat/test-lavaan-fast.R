@@ -102,26 +102,19 @@ test_that("helper returns only known, never-forbidden options", {
     "check.gradient",
     "check.start",
     "check.post",
-    "check.vcov"
+    "check.vcov",
+    "se"
   )
-  sets <- list(
-    lavaan_fit_options("discarded"),
-    lavaan_fit_options("refit"),
-    lavaan_fit_options("node", fast = TRUE),
-    lavaan_fit_options("node", fast = FALSE)
-  )
-  for (s in sets) {
-    expect_true(all(names(s) %in% known))
-    expect_false(any(names(s) %in% forbidden))
-  }
-  expect_false("se" %in% names(lavaan_fit_options("node", fast = TRUE)))
-  expect_identical(lavaan_fit_options("node", fast = FALSE), list())
-  expect_identical(lavaan_fit_options("node", fast = NULL), list())
-  expect_length(lavaan_fit_options("discarded"), 3L)
-  expect_false("se" %in% names(lavaan_fit_options("refit")))
+  skipped <- lavaan_fit_options()
+  expect_true(all(names(skipped) %in% known))
+  expect_false(any(names(skipped) %in% forbidden))
+  expect_identical(skipped, list(test = "none", baseline = FALSE))
+  expect_identical(lavaan_fit_options(TRUE), skipped)
+  expect_identical(lavaan_fit_options(FALSE), list())
+  expect_identical(lavaan_fit_options(NULL), list())
 })
 
-test_that("under-identification warns unless se is skipped (discarded)", {
+test_that("under-identification warns under every option set", {
   # x3 uncorrelated with x1 and x2: information matrix is singular
   set.seed(2)
   underid_cov <- diag(3)
@@ -142,20 +135,11 @@ test_that("under-identification warns unless se is skipped (discarded)", {
     list(fit = fit, warned = paste(warned, collapse = " "))
   }
   vcov_warning <- "Could not compute standard errors"
-  user_visible <- list(
-    refit = lavaan_fit_options("refit"),
-    node = lavaan_fit_options("node", fast = FALSE),
-    node_fast = lavaan_fit_options("node", fast = TRUE)
-  )
-  for (set in user_visible) {
+  for (set in list(lavaan_fit_options(), lavaan_fit_options(FALSE))) {
     res <- fit_with(set)
     expect_true(grepl(vcov_warning, res$warned, fixed = TRUE))
     expect_identical(res$fit@vcov$se, "standard")
   }
-  # documented trade-off: discarded fits compute no vcov, so no signal
-  res <- fit_with(lavaan_fit_options("discarded"))
-  expect_false(grepl(vcov_warning, res$warned, fixed = TRUE))
-  expect_identical(res$fit@vcov$se, "none")
 })
 
 test_that("failed and inadmissible fits stay visible under every option set", {
@@ -167,13 +151,7 @@ test_that("failed and inadmissible fits stay visible under every option set", {
   )
   names(heywood) <- paste0("y", 1:3)
   one_factor <- "F =~ y1 + y2 + y3"
-  sets <- list(
-    discarded = lavaan_fit_options("discarded"),
-    refit = lavaan_fit_options("refit"),
-    node = lavaan_fit_options("node", fast = FALSE),
-    node_fast = lavaan_fit_options("node", fast = TRUE)
-  )
-  for (set in sets) {
+  for (set in list(lavaan_fit_options(), lavaan_fit_options(FALSE))) {
     expect_warning(
       inadmissible <- do.call(cfa, c(list(one_factor, data = heywood), set)),
       "variances are negative",
@@ -205,20 +183,12 @@ test_that("option sets leave every read quantity identical per fit", {
   )
   for (case in cases) {
     ref <- refit_with(case$fit, case$data)
-    for (purpose in c("discarded", "refit")) {
-      alt <- refit_with(case$fit, case$data, lavaan_fit_options(purpose))
-      expect_identical(fit_summary(alt), fit_summary(ref))
-    }
-    alt <- refit_with(
-      case$fit,
-      case$data,
-      lavaan_fit_options("node", fast = TRUE)
-    )
+    alt <- refit_with(case$fit, case$data, lavaan_fit_options())
     expect_identical(node_summary(alt), node_summary(ref))
   }
 })
 
-test_that("node option set is neutral for an ordinal WLSMV model", {
+test_that("option set is neutral for an ordinal WLSMV model", {
   hs <- HolzingerSwineford1939
   for (v in paste0("x", 1:6)) {
     hs[[v]] <- cut(
@@ -243,7 +213,7 @@ test_that("node option set is neutral for an ordinal WLSMV model", {
     )
   }
   ref <- fit_ord(list())
-  alt <- fit_ord(lavaan_fit_options("node", fast = TRUE))
+  alt <- fit_ord(lavaan_fit_options())
   expect_identical(coef(alt), coef(ref))
   expect_identical(parameterEstimates(alt)$se, parameterEstimates(ref)$se)
   expect_identical(alt@vcov$vcov, ref@vcov$vcov)

@@ -2,7 +2,7 @@
 #
 # Compares three configurations, alternated within one process:
 #   "none"     no lavaan switches at all (behaviour before this change)
-#   "default"  helper fits skip se/test/baseline (lavaan.fast = FALSE)
+#   "default"  candidate-split fits skip test/baseline (lavaan.fast = FALSE)
 #   "fast"     default + node models skip test/baseline
 #
 # Run from the package root:
@@ -57,9 +57,8 @@ benchmark_data <- function() {
 # one lavaan refit with each option set, from the same parTable
 per_fit_rows <- function(data) {
   sets <- list(
-    default = list(),
-    discarded = lavaan_fit_options("discarded"),
-    node = lavaan_fit_options("node", fast = TRUE)
+    none = list(),
+    skipped = lavaan_fit_options()
   )
   rows <- lapply(names(data), function(case) {
     fit <- data[[case]]$fit

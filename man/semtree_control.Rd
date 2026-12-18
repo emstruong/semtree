@@ -140,8 +140,9 @@ on, so non-converged fits and inadmissible solutions are still reported.
 Splits, p-values, parameter estimates, standard errors, scores and variable
 importance are unchanged, but \code{lavaan::fitMeasures()} and the
 chi-square test are unavailable on \code{node$model}. Independently of this
-option, internal helper fits used only for their log-likelihood always skip
-standard errors, test statistics and the baseline model.}
+option, internal candidate-split fits always skip the test statistic and
+the baseline model; they keep standard errors, so lavaan still warns about
+non-identified models.}
 }
 \value{
 A control object containing a list of the above parameters.

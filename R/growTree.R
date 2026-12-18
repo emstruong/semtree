@@ -141,7 +141,7 @@ growTree <- function(model = NULL, mydata = NULL,
              estimator        = model@Options$estimator,
              parameterization = model@Options$parameterization,
              missing          = model@Options$missing),
-        lavaan_fit_options("node", control$lavaan.fast)))), silent = TRUE)
+        lavaan_fit_options(control$lavaan.fast)))), silent = TRUE)
     }
     ## 26.06.2022: Added code for ctsem models
     if (control$sem.prog == "ctsem") {

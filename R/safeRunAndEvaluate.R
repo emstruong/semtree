@@ -3,7 +3,7 @@
 #'
 #' @noRd
 safeRunAndEvaluate <- function(model, return.model=FALSE,
-                               lavaan.options = lavaan_fit_options("discarded"))
+                               lavaan.options = lavaan_fit_options())
 {
 	# this is to trick the strict CRAN check which hates
   # OpenMx style, actually this can be removed in future

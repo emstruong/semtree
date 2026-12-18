@@ -6,8 +6,9 @@
 - New vignette for helper functions
 - `semtree_control(lavaan.fast = TRUE)` skips lavaan's test statistic and baseline
   model for node models (faster; `fitMeasures()` unavailable on node models).
-  Internal lavaan fits used only for log-likelihoods now skip standard errors,
-  test statistics and baseline models; trees and forests are unchanged.
+  Internal candidate-split lavaan fits now skip test statistics and baseline
+  models; trees and forests are unchanged. Standard errors are still computed,
+  so lavaan's non-identification warning is never lost.
   lavaan's convergence and admissibility checks always stay on.
 
 # semtree 0.10.0 (2026)
