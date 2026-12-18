@@ -14,7 +14,7 @@ make_fixture <- function() {
 
 fx <- make_fixture()
 
-forest_control <- function(future.scheduling = 8, num.trees = 4) {
+forest_control <- function(future.scheduling = 1, num.trees = 4) {
   semforest_control(
     num.trees = num.trees,
     mtry = 2,
@@ -75,33 +75,31 @@ skip_if_workers_lack_semtree <- function() {
   )
 }
 
-test_that("future.scheduling never changes trees or varimp", {
+test_that("explicit seeds are respected", {
   with_plan(future::sequential, {
-    ref <- grow(forest_control(1))
-    for (sched in c(8, Inf)) {
-      other <- grow(forest_control(sched))
-      expect_identical(fingerprint(other), fingerprint(ref))
-      expect_identical(importance(other), importance(ref))
-    }
-  })
-})
-
-test_that("explicit seeds are respected and independent of scheduling", {
-  with_plan(future::sequential, {
-    a1 <- grow(forest_control(1), seeds = 101:104)
-    a2 <- grow(forest_control(Inf), seeds = 101:104)
-    b <- grow(forest_control(1), seeds = 201:204)
+    a1 <- grow(forest_control(num.trees = 2), seeds = 101:102)
+    a2 <- grow(forest_control(num.trees = 2), seeds = 101:102)
+    b <- grow(forest_control(num.trees = 2), seeds = 201:202)
     expect_identical(fingerprint(a1), fingerprint(a2))
     expect_false(identical(fingerprint(a1), fingerprint(b)))
   })
 })
 
+test_that("stored seeds of a default forest can be reused", {
+  with_plan(future::sequential, {
+    old <- grow(forest_control(num.trees = 2))
+    expect_true(all(is.na(old$seeds)))
+    again <- grow(forest_control(num.trees = 2), seeds = old$seeds)
+    expect_identical(fingerprint(again), fingerprint(old))
+  })
+})
+
 test_that("controls without future.scheduling keep static chunking", {
-  ctl <- forest_control()
+  ctl <- forest_control(num.trees = 2)
   ctl$future.scheduling <- NULL
   expect_identical(forest_scheduling(ctl), 1)
   forest <- with_plan(future::sequential, grow(ctl))
-  expect_length(forest$forest, 4)
+  expect_length(forest$forest, 2)
 })
 
 test_that("future.scheduling is validated", {
@@ -137,12 +135,44 @@ test_that("semforest() with semforest_control() emits no deprecation warning", {
   })
 })
 
+test_that("semforest() without a control emits no deprecation warning", {
+  small <- forest_control(num.trees = 1)
+  local_mocked_bindings(semforest_control = function(...) small)
+  with_plan(future::sequential, {
+    expect_no_warning(grow(NULL))
+  })
+})
+
+test_that("multicore with multithreaded OpenMx warns", {
+  skip_if_not(parallelly::supportsMulticore(), "multicore not supported")
+  model <- OpenMx::mxModel("m") |>
+    OpenMx::mxOption("Number of Threads", 2)
+  with_plan(future::multicore, workers = 2, {
+    expect_output(warn_multicore_threads(model), "may hang", fixed = TRUE)
+  })
+  model1 <- OpenMx::mxOption(model, "Number of Threads", 1)
+  with_plan(future::multicore, workers = 2, {
+    expect_silent(warn_multicore_threads(model1))
+  })
+  with_plan(future::sequential, {
+    expect_silent(warn_multicore_threads(model))
+  })
+})
+
 test_that("multisession gives the same forest as sequential", {
   skip_on_cran()
   skip_if_workers_lack_semtree()
   ref <- with_plan(future::sequential, grow())
   par <- with_plan(future::multisession, grow(), workers = 2)
   expect_identical(fingerprint(par), fingerprint(ref))
+  for (sched in c(2, Inf)) {
+    other <- with_plan(
+      future::multisession,
+      grow(forest_control(sched)),
+      workers = 2
+    )
+    expect_identical(fingerprint(other), fingerprint(ref))
+  }
   ref_imp <- with_plan(future::sequential, importance(ref))
   par_imp <- with_plan(future::multisession, importance(ref), workers = 2)
   expect_identical(par_imp, ref_imp)

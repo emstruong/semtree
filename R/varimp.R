@@ -118,8 +118,7 @@ varimp <- function(forest,
         max.level = 1
       ),
       SIMPLIFY = FALSE,
-      USE.NAMES = T,
-      future.seed = TRUE
+      USE.NAMES = T
     )
     
     result$importance.level1 <-

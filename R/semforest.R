@@ -27,11 +27,13 @@
 #' depends only on the tree's index and the caller's random number state
 #' (\code{future.seed = TRUE}). Bootstrap or subsample rows are drawn in the
 #' main session before dispatch. Hence, for a fixed \code{set.seed()}, trees,
-#' splits and variable importance are identical whatever the plan, the
-#' number of workers or the chunking, on the same machine with the same
-#' thread settings. We recommend calling \code{set.seed()} before
-#' \code{semforest()} and leaving \code{seeds = NULL}. Growing a forest
-#' moves the caller's random number state forward.
+#' splits and variable importance are the same whatever the plan, the
+#' number of workers or the chunking. They are bit-identical only if the main
+#' session and the workers use the same thread settings (see below);
+#' otherwise they agree up to floating-point rounding. We recommend calling
+#' \code{set.seed()} before \code{semforest()} and leaving
+#' \code{seeds = NULL}. Growing a forest moves the caller's random number
+#' state forward.
 #'
 #' Explicit \code{seeds} override the per-tree stream: each worker calls
 #' \code{set.seed(seeds[i])} while the L'Ecuyer-CMRG generator is active.
@@ -42,24 +44,30 @@
 #' effect on the results because every tree's stream is set by future.
 #'
 #' Load balancing is controlled by \code{future.scheduling} in
-#' \code{\link{semforest_control}} (default \code{8} futures per worker).
-#' Trees often take very different times to fit, so several smaller chunks
-#' per worker reduce idle time. \code{1} restores the old static chunking
-#' (lowest overhead; useful with very large data, because the model and the
-#' data are sent with every future); \code{Inf} sends one tree per future.
-#' This setting affects speed only.
+#' \code{\link{semforest_control}}: the average number of futures (chunks)
+#' per worker. The default \code{1} is future.apply's static chunking with
+#' the lowest overhead. With \code{plan(multisession)} or
+#' \code{plan(multicore)}, larger values (e.g., \code{4} or \code{8}) can
+#' help when a few trees take much longer than the rest; with
+#' \code{future.mirai} backends, each extra future currently costs about
+#' 0.2 seconds, so keep \code{future.scheduling = 1} there. This setting
+#' affects speed only.
 #'
 #' Threads: OpenMx reads \code{OMP_NUM_THREADS} in every worker, and
 #' multithreaded BLAS libraries (e.g., OpenBLAS) are not limited in
 #' multisession workers, so \code{W} workers can start many more threads
-#' than cores. To avoid oversubscription, limit threads in workers. Workers
-#' inherit the environment variables set before they are started, e.g.,
-#' \code{Sys.setenv(OPENBLAS_NUM_THREADS = "1", OMP_NUM_THREADS = "1")}
-#' followed by \code{plan(multisession, workers = 4)}. Alternatively, use
-#' \code{plan(cluster, workers = parallelly::makeClusterPSOCK(4, rscript_envs
-#' = c(OPENBLAS_NUM_THREADS = "1", OMP_NUM_THREADS = "1")))}. Note that
-#' \code{plan(multisession)} does not pass \code{rscript_envs} on to its
-#' workers.
+#' than cores. To avoid oversubscription, limit threads in workers, e.g.,
+#' \code{plan(multisession, workers = 4, rscript_envs =
+#' c(OPENBLAS_NUM_THREADS = "1", OMP_NUM_THREADS = "1"))}. For sequential and
+#' parallel runs to match bit for bit, set these variables before R starts
+#' (e.g., in \file{.Renviron}) rather than with \code{Sys.setenv()} during
+#' the session, which reaches new workers but not the running main session.
+#'
+#' Warning: with OpenMx models, \code{plan(multicore)} hangs when OpenMx
+#' uses more than one thread (\code{OMP_NUM_THREADS} or
+#' \code{mxOption(key = "Number of Threads")} above 1), because forked
+#' workers block in the OpenMP runtime. Use \code{plan(multisession)} or a
+#' mirai backend, or keep OpenMx at one thread with \code{plan(multicore)}.
 #' @author Andreas M. Brandmaier, John J. Prindle
 #' @seealso \code{\link{semtree}}
 #' @references Brandmaier, A.M., Prindle, J. J., McArdle, J. J., &
@@ -136,7 +144,7 @@ semforest <- function(model,
   # if there is no forest control object, create default, otherwise check
   # whether it is valid
   if (is.null(control)) {
-    control <- semforest.control()
+    control <- semforest_control()
     ui_message("Default SEM forest settings established since no semforest.controls provided.")
   } else {
     if (checkControl(control) != TRUE) {
@@ -189,6 +197,7 @@ semforest <- function(model,
       }
       model <- suppressMessages(OpenMx::mxTryHard(model,silent = TRUE, paste=FALSE))
     }
+    warn_multicore_threads(model)
   }
   
   # create list of resampled data
@@ -219,7 +228,7 @@ semforest <- function(model,
     seeds <-
       runif(n = semforest.control$num.trees, max = .Machine$integer.max)
   }  else {
-    if (!is.numeric(seeds)) {
+    if (!is.numeric(seeds) && !all(is.na(seeds))) {
       ui_stop("seeds must be NULL, TRUE, or a numeric vector with one seed per tree.")
     }
     if (length(seeds) != semforest.control$num.trees) {
@@ -294,6 +303,22 @@ semforest <- function(model,
   
   
   return(result)
+}
+
+# Forked workers hang in libgomp once OpenMx has used several OpenMP
+# threads in the parent process.
+warn_multicore_threads <- function(model) {
+  threads <- OpenMx::mxOption(model, "Number of Threads")
+  multicore <- requireNamespace("future", quietly = TRUE) &&
+    inherits(future::plan(), "multicore") &&
+    future::nbrOfWorkers() > 1
+  if (multicore && isTRUE(threads > 1)) {
+    ui_warn(
+      "plan(multicore) with OpenMx using ", threads, " threads may hang. ",
+      "Use plan(multisession) or set ",
+      "mxOption(key = \"Number of Threads\", value = 1)."
+    )
+  }
 }
 
 # Chunks per worker for future.apply; old control objects lack the field

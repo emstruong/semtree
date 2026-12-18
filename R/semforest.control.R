@@ -13,10 +13,12 @@
 #' @param logfile Boolean/Character. If FALSE, no log file is written. Otherwise a logfile is written to the path given in this argument.
 #' @param future.scheduling Average number of futures (chunks) per parallel
 #'   worker, passed to \code{future.apply::future_mapply()} when growing the
-#'   forest and when computing variable importance. \code{1} gives the old
-#'   static chunking (one chunk per worker); \code{Inf} gives one tree per
-#'   future (best load balancing, highest overhead). The default \code{8}
-#'   balances uneven tree fitting times at a bounded overhead. Affects speed
+#'   forest and when computing variable importance. The default \code{1} is
+#'   future.apply's static chunking (one chunk per worker, lowest overhead).
+#'   Larger values (up to \code{Inf}, one tree per future) can reduce idle
+#'   workers under \code{plan(multisession)} or \code{plan(multicore)} when a
+#'   few trees take much longer than the rest, at a cost per extra future
+#'   (about 0.2 seconds each with \code{future.mirai} backends). Affects speed
 #'   only, never results. See the section on parallel computation in
 #'   \code{\link{semforest}}.
 #' @author Andreas M. Brandmaier, John J. Prindle
@@ -32,7 +34,7 @@ semforest_control <-
            mtry = 2,
            remove_dead_trees = TRUE,
            logfile = FALSE,
-           future.scheduling = 8)
+           future.scheduling = 1)
   {
     if (!is.numeric(future.scheduling) || length(future.scheduling) != 1 ||
         is.na(future.scheduling) || future.scheduling < 1) {

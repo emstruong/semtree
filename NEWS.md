@@ -4,12 +4,16 @@
 
 - New native plot function that supports customizable tree plots with diagrams
 - New vignette for helper functions
-- New `semforest_control(future.scheduling = 8)` for dynamic load balancing
-  of trees across parallel workers (several chunks per worker instead of one).
-  Trees, splits and variable importance are unchanged for any value; set
-  `future.scheduling = 1` to restore the previous static chunking.
+- New `semforest_control(future.scheduling = )` sets the number of chunks
+  per parallel worker for growing forests and for `varimp()`. The default
+  `1` keeps the previous static chunking; larger values can help with
+  `plan(multisession)` or `plan(multicore)` when a few trees are much slower
+  than the rest. Trees, splits and variable importance are unchanged for
+  any value.
 - Documented parallel reproducibility, the `future.mirai::mirai_multisession`
   backend and thread control in `?semforest` and in the parallel vignette.
+- `semforest()` warns when `plan(multicore)` is combined with an OpenMx model
+  that uses more than one thread, which makes forked workers hang.
 
 ## Bug fixes
 
@@ -18,7 +22,9 @@
   Results change only for such calls, which now raise an error unless
   `length(seeds) == num.trees`. Non-numeric `seeds` also raise an error.
 - `semforest()` no longer emits a spurious `semforest.control()`
-  deprecation warning when given a `semforest_control()` object.
+  deprecation warning, with or without a `control` argument.
+- `semforest(seeds = forest$seeds)` works again for a forest grown with
+  the default `seeds = NULL` (whose stored seeds are all `NA`).
 
 # semtree 0.10.0 (2026)
 
