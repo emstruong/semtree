@@ -139,6 +139,8 @@ test_that("under-identification warns under every option set", {
     res <- fit_with(set)
     expect_true(grepl(vcov_warning, res$warned, fixed = TRUE))
     expect_identical(res$fit@vcov$se, "standard")
+    # the requested se type stays "standard"; the failure shows as no vcov
+    expect_null(res$fit@vcov$vcov)
   }
 })
 
