@@ -84,6 +84,45 @@
 #' Values `> 0` evaluate random chunks of split points, which can speed up tree
 #' growth on very large datasets at the cost of a less exhaustive search.
 #' @param num_surrogates Integer. Experimental feature. Not for productive use. Number of surrogates for surrogate splitting
+#' @param score.test Character. Distribution of the score tests used by
+#' `method = "score"` (ignored for other methods). `"asymptotic"` (default)
+#' uses the asymptotic strucchange tests (maxLM for metric, maxLMo for
+#' ordered and LM for unordered covariates). `"permutation"` uses Monte Carlo
+#' conditional inference (permutation) tests (Hothorn, Hornik &
+#' Zeileis, 2006): libcoin for metric and ordered covariates (maximum over
+#' the admissible ordered cut points) and `coin::independence_test()` for
+#' unordered covariates. The node model is fitted once and its case-wise
+#' scores are computed and decorrelated once; the resamples permute the
+#' assignment of covariate values to the decorrelated score rows, so there is
+#' no refitting. Requires the suggested packages coin and libcoin. The
+#' p-values are used as coin/libcoin return them (currently b/B, which can be
+#' 0; a p-value of 0 is handled by the same likelihood-ratio tie-break as an
+#' asymptotic p-value of 0). The smallest non-zero p-value is 1/B, which
+#' matters with `bonferroni = TRUE`. `par.contrib` holds the asymptotic
+#' per-parameter contributions at the cut point selected by the permutation
+#' test; they do not sum to the permutation statistic. For metric covariates,
+#' `strucchange.from`, `strucchange.to` and `min.bucket` are combined into a
+#' symmetric minimum group size and only cut points that can actually be
+#' made (between distinct covariate values) are evaluated; for ordered
+#' covariates only `min.bucket` applies, as in the asymptotic test. For
+#' reproducible trees and forests call `set.seed()` before `semtree()` or
+#' `semforest()`.
+#' @param permutation.teststat Character. Test statistic of the permutation
+#' score tests (used only with `score.test = "permutation"`). `"quadratic"`
+#' (default) is the conditional quadratic form, which equals the OPG-metric
+#' LM/maxLM/maxLMo statistic times (n-1)/n; `"maximum"` is the maximum
+#' absolute standardized linear statistic (like the double-maximum
+#' statistic). Either a single value for all covariates, or a named
+#' character vector such as `c(age = "maximum", site = "quadratic")`. One
+#' optional unnamed element sets the statistic for unlisted covariates, e.g.
+#' `c("maximum", site = "quadratic")`; without it, unlisted covariates use
+#' `"quadratic"`. The `"scalar"` statistic of coin is not offered because
+#' it needs a one-dimensional linear statistic (it is not an analogue of
+#' maxLM or LM, and signs cancel across parameters). The cut point is always
+#' the one selected by the same statistic.
+#' @param permutation.nresample Integer. Number of Monte Carlo resamples B of
+#' the permutation score tests (default: 9999). The cost is roughly 2 seconds
+#' per metric covariate per node for n = 400 and B = 9999.
 #' @return A control object containing a list of the above parameters.
 #' @author Andreas M. Brandmaier, John J. Prindle, Manuel Arnold
 #' @seealso \code{\link{semtree}}
@@ -92,6 +131,8 @@
 #' 18(1), 71--86.
 #' @references 
 #' Arnold, M., Voelkle, M. C., & Brandmaier, A. M. (2021). Score-guided structural equation model trees. \emph{Frontiers in Psychology}, 11, Article 564403. https://doi.org/10.3389/fpsyg.2020.564403
+#' @references
+#' Hothorn, T., Hornik, K., & Zeileis, A. (2006). Unbiased recursive partitioning: A conditional inference framework. \emph{Journal of Computational and Graphical Statistics}, 15(3), 651--674. https://doi.org/10.1198/106186006X133933
 
 #' @examples
 #' 
@@ -135,7 +176,10 @@ semtree_control <-
            loglik = c("default", "model", "mvn"),
            check.convergence = TRUE,
            chunk.random.samples = 0,
-           num_surrogates = 0)
+           num_surrogates = 0,
+           score.test = c("asymptotic", "permutation"),
+           permutation.teststat = "quadratic",
+           permutation.nresample = 9999)
   {
     options <- list()
     # verbose output during generation of SEMTree
@@ -203,11 +247,48 @@ semtree_control <-
     options$chunk.random.samples =  chunk.random.samples
     # number of surrogates
     options$num_surrogates = num_surrogates
+    # distribution of the score tests (method = "score" only)
+    options$score.test <- match.arg(score.test)
+    # permutation score tests: statistic per covariate and number of resamples
+    options$permutation.teststat <- checked_permutation_teststat(permutation.teststat)
+    options$permutation.nresample <- checked_permutation_nresample(permutation.nresample)
     
     class(options) <- "semtree.control"
     
     return(options)
   }
+
+# permutation.teststat: valid values, at most one unnamed element, no
+# duplicated names
+checked_permutation_teststat <- function(teststat) {
+  invalid <- setdiff(teststat, c("quadratic", "maximum"))
+  if (!is.character(teststat) || length(teststat) == 0 || length(invalid) > 0) {
+    ui_stop("permutation.teststat must be \"quadratic\" or \"maximum\", not: ",
+            paste(invalid, collapse = ", "))
+  }
+  nm <- names(teststat)
+  if (is.null(nm)) nm <- rep("", length(teststat))
+  if (sum(nm == "") > 1) {
+    ui_stop("permutation.teststat may contain at most one unnamed element ",
+            "(the statistic for unlisted covariates).")
+  }
+  listed <- nm[nm != ""]
+  if (anyDuplicated(listed) > 0) {
+    ui_stop("permutation.teststat contains duplicated covariate names: ",
+            paste(unique(listed[duplicated(listed)]), collapse = ", "))
+  }
+  teststat
+}
+
+# permutation.nresample: one positive whole number, stored as integer
+checked_permutation_nresample <- function(nresample) {
+  is_count <- is.numeric(nresample) && length(nresample) == 1 &&
+    is.finite(nresample) && nresample >= 1 && nresample == round(nresample)
+  if (!is_count) {
+    ui_stop("permutation.nresample must be a single positive whole number.")
+  }
+  as.integer(nresample)
+}
 
 #' deprecated since version 0.10.0
 #' @param \dots Arguments passed to the control object. Please see \link{\code{semtree_control}}

@@ -4,6 +4,10 @@
 
 - New native plot function that supports customizable tree plots with diagrams
 - New vignette for helper functions
+- Score-guided trees and forests can use Monte Carlo permutation (conditional
+  inference) score tests:
+  `semtree_control(score.test = "permutation", permutation.teststat, permutation.nresample)`,
+  via coin/libcoin; the default remains the asymptotic strucchange tests.
 
 # semtree 0.10.0 (2026)
 

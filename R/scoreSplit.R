@@ -106,8 +106,23 @@ ScoreSplit <- function(model = NULL, mydata = NULL, control = NULL,
         }
       }
       
+      # permutation (conditional inference) version of the score test
+      permutation <- identical(control$score.test, "permutation")
+      if (permutation) {
+        teststat <- permutation_teststat_for(cur.name, control$permutation.teststat)
+        cur.test <- paste0(cur.test, " (permutation, ", teststat, ")")
+      }
+      
       # peform score test
-      test.results <- switch(level,
+      test.results <- if (permutation) {
+        sctest_permutation(level = level, teststat = teststat,
+                           cov_sort = covariate_sorted, scus = scus,
+                           control = control, covariate = covariate,
+                           cov_name = cur.name, model = model, vcov = vcov.,
+                           scores = Scores,
+                           parm = constraints$focus.parameters,
+                           cur_col = cur_col)
+      } else switch(level,
                              "metric" = sctest_continuous(
                                cov_sort = covariate_sorted,
                                scus = scus,
@@ -137,6 +152,7 @@ ScoreSplit <- function(model = NULL, mydata = NULL, control = NULL,
                              ))
       
       # 26.08.2022: Perform likelihood ratio test if p = 0
+      # (permutation p-values are used as coin/libcoin return them, b/B)
       # (only possible with a likelihood; for WLS etc. keep p = 0 and
       #  break ties between covariates via the score test statistic)
       pval <- test.results$p.value

@@ -10,6 +10,15 @@ print.semtree.control <- function(x, ...)
 	if(x$method == "score"){
 	  ui_bullet("Information Matrix: ", x$information.matrix, "\n")
 	  ui_bullet("Linear OpenMx model: ", x$linear)
+	  ui_bullet("Score Test Distribution: ", x$score.test, "\n")
+	  if (isTRUE(x$score.test == "permutation")) {
+	    teststat_names <- names(x$permutation.teststat)
+	    if (is.null(teststat_names)) teststat_names <- rep("", length(x$permutation.teststat))
+	    teststat_names[teststat_names == ""] <- "default"
+	    ui_bullet("Permutation Statistic: ",
+	              paste(teststat_names, x$permutation.teststat, sep = "=", collapse = ", "), "\n")
+	    ui_bullet("Permutation Resamples: ", x$permutation.nresample, "\n")
+	  }
 	}
 	
 	ui_bullet("Alpha Level: ", x$alpha,"\n");
