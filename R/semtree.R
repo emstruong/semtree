@@ -210,17 +210,6 @@ semtree <- function(model, data = NULL, control = NULL, constraints = NULL,
     ui_stop("This method ceased to exist. Please see modern score-based tests.")
   }
 
-  # check whether data is complete for score-tests
-  # this probably should be a more fine-grained check some day
-  # that tests only model variables and selected predictors
-  if (control$method == "score" & (inherits(model, "MxModel") |
-                                   inherits(model, "MxRAMModel"))) {
-    check_complete <- all(stats::complete.cases(data))
-    if (!check_complete) {
-      ui_stop("If score tests are used to investigate OpenMx models, data must
-      not contain N/A in either the predictors or model variables.")
-    }
-  }
   
   # check whether maxLR was used with score-based tests
  # if (isTRUE(control$use.maxlr) && control$method == "score") {
@@ -427,13 +416,25 @@ semtree <- function(model, data = NULL, control = NULL, constraints = NULL,
     }
   }
 
-  # check for no missing data in covariates if score statistics are used
+  # missing data and score tests
   if (control$method == "score") {
+    no_fiml_scores <- control$sem.prog == "ctsem" ||
+      (control$sem.prog == "OpenMx" && OpenMx::imxHasDefinitionVariable(model))
+    if (no_fiml_scores && anyNA(data[, model.ids, drop = FALSE])) {
+      ui_stop("Score tests for ctsem models and for OpenMx models with ",
+              "definition variables require model variables without missing values.")
+    }
+    if (control$use.all && control$sem.prog != "OpenMx") {
+      ui_stop("use.all = TRUE is only available for OpenMx models. ",
+              "Use num_surrogates > 0 to route cases missing on a split variable.")
+    }
     for (cid in covariate.ids) {
       column <- data[, cid]
-      if (sum(is.na(column)) > 0) {
-        ui_stop("Variable ", names(data)[cid], " has missing values. Computation of score statistic not possible.")
-        return(NULL)
+      if (anyNA(column)) {
+        ui_warn("Variable ", names(data)[cid], " has ", sum(is.na(column)),
+                " missing values. Its score test uses the cases observed on it. ",
+                "If it is chosen for a split, cases missing on it are dropped ",
+                "from the child nodes unless use.all = TRUE or num_surrogates > 0.")
       }
     }
   }

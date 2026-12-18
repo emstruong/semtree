@@ -19,7 +19,7 @@ missingDataModel <- function(model, mydata, c)
       #  }
       #}
       
-      newModel <- lavaan::lavaan(lavaan::parTable(model),data=paredData,model.type=model@Options$model.type,do.fit=FALSE)
+      newModel <- lavaan::lavaan(lavaan::parTable(model),data=paredData,model.type=model@Options$model.type,missing=model@Options$missing,do.fit=FALSE)
     }
     return(newModel)
   }

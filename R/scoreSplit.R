@@ -30,8 +30,18 @@ ScoreSplit <- function(model = NULL, mydata = NULL, control = NULL,
   # Compute scores
   Scores <- switch(control$sem.prog,
                    "OpenMx" = mxScores(model, control = control),
-                   "lavaan" = lavScores(model),
+                   "lavaan" = lavScores(model, remove.empty.cases = FALSE),
                    "ctsem" = ctsemScores(model))
+  
+  # one row of scores per row of mydata; cases the model did not use
+  # (listwise deleted, or empty on all model variables) get NA scores
+  if (control$sem.prog == "lavaan") {
+    Scores[unlist(lavaan::lavInspect(model, "empty.idx")), ] <- NA
+  }
+  if (NROW(Scores) != nrow(mydata)) {
+    ui_stop("The score matrix has ", NROW(Scores), " rows but the data have ",
+            nrow(mydata), " rows. Scores cannot be matched to cases.")
+  }
   
   # label scores from lavaan models
   # removes duplicate parameter names
@@ -41,7 +51,7 @@ ScoreSplit <- function(model = NULL, mydata = NULL, control = NULL,
   }
   
   # Number of cases in the node
-  n_obs <- nobs(model)
+  n_obs <- sum(stats::complete.cases(Scores))
   
   # get covariance matrix of the model parameters
   # non-ML lavaan fits (e.g. WLS): decorrelate with the empirical
@@ -63,7 +73,29 @@ ScoreSplit <- function(model = NULL, mydata = NULL, control = NULL,
   # main loop with calls to sctest_semtree() #
   # each iteration evaluates a covariate     #
   ############################################
+  node_data <- mydata
+  node_scores <- Scores
+  node_vcov <- vcov.
+  model_rows <- stats::complete.cases(node_scores)
   for (cur_col in cmp.column.ids) {
+    
+    # test each covariate on the cases used by the model and observed on it
+    # (as partykit::ctree does). If this drops cases, re-center their scores so
+    # the score process is tied down again, and decorrelate with their
+    # empirical covariance (OPG)
+    observed <- model_rows & !is.na(node_data[, cur_col])
+    drops_cases <- sum(observed) < sum(model_rows)
+    mydata <- node_data
+    Scores <- node_scores
+    vcov. <- node_vcov
+    if (!all(observed)) {
+      mydata <- node_data[observed, , drop = FALSE]
+      Scores <- node_scores[observed, , drop = FALSE]
+    }
+    if (drops_cases) {
+      Scores <- sweep(Scores, 2, colMeans(Scores))
+      vcov. <- NULL
+    }
     
     covariate <- mydata[,cur_col]
     n_unique_cov_values <- length(unique(covariate))
@@ -151,6 +183,11 @@ ScoreSplit <- function(model = NULL, mydata = NULL, control = NULL,
         LL.ratio <- test.results$statistic
       } else if (test.results$p.value == 0) {
         LL.baseline <- minus2logLik_from_fitted_models(model)
+        # baseline on the cases observed on the covariate, as in naiveSplit()
+        if (drops_cases) {
+          missing_model <- missingDataModel(model, node_data, cur_col)
+          LL.baseline <- safeRunAndEvaluate(missing_model)
+        }
         if (level == "multinomial") {
           subset1 <- mydata[!test.results$best_partition, -meta$covariate.ids,
                             drop = FALSE]
