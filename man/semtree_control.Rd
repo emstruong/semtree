@@ -140,29 +140,37 @@ growth on very large datasets at the cost of a less exhaustive search.}
 uses the asymptotic strucchange tests (maxLM for metric, maxLMo for
 ordered and LM for unordered covariates). `"permutation"` uses Monte Carlo
 conditional inference (permutation) tests (Hothorn, Hornik &
-Zeileis, 2006): for metric and ordered covariates the maximum over the
-admissible ordered cut points of the conditional statistic (as in
-`libcoin::doTest(ordered = TRUE)`, computed from cumulative score sums,
-so memory grows linearly with n), and `coin::independence_test()` for
-unordered covariates. The node model is fitted once and its case-wise
-scores are computed and decorrelated once; the resamples permute the
-assignment of covariate values to the decorrelated score rows, so there is
-no refitting. Requires the suggested package coin. The p-values are the
-Monte Carlo p-values b/B (b of B resampled statistics at least as large as
-the observed one), as coin returns them; they can be 0, and the smallest
-non-zero p-value is 1/B, which matters with `bonferroni = TRUE`. Ties
-between covariates with p-value 0 are broken by the likelihood ratio of
-the split (by the test statistic without a likelihood, e.g. WLS), as for
-the asymptotic tests, but the p-value stays b/B. `par.contrib` holds the
-asymptotic per-parameter contributions at the cut point selected by the
-permutation test; they do not sum to the permutation statistic. For
-metric covariates, `strucchange.from`, `strucchange.to` and `min.bucket`
-give the same range of left-group sizes as in the asymptotic test, but
-only cut points that can actually be made (between distinct covariate
-values) are evaluated; for ordered covariates only `min.bucket` applies,
-and (unlike the asymptotic test) a single admissible cut point is tested.
-For reproducible trees and forests call `set.seed()` before `semtree()` or
-`semforest()`.}
+Zeileis, 2006): libcoin for metric and ordered covariates (maximum over
+the admissible ordered cut points, `libcoin::doTest(ordered = TRUE)`, as
+in `partykit::ctree()`) and `coin::independence_test()` for unordered
+covariates. The node model is fitted once and its case-wise scores are
+computed and decorrelated once; the resamples permute the assignment of
+covariate values to the decorrelated score rows, so there is no
+refitting. Requires the suggested packages coin and libcoin. The p-values
+are the Monte Carlo p-values b/B (b of B resampled statistics at least as
+large as the observed one) as coin/libcoin return them, except that a
+p-value of 0 is replaced by 1/(B + 1), so permutation p-values are never
+0 and the likelihood-ratio tie-break of the asymptotic tests (for p = 0)
+never applies (no refits). This override is temporary until coin/libcoin
+return (b + 1)/(B + 1) themselves; because 1/(B + 1) is slightly larger
+than 1/B (b = 1), p is not monotone in b at the extreme, which only
+matters when two very strong covariates are both near the minimum. The
+smallest p-value is 1/(B + 1), which matters with `bonferroni = TRUE`.
+Covariates with equal permutation p-values (e.g. several at 1/(B + 1))
+are ranked by their permutation test statistic, the larger one wins
+(with mixed `permutation.teststat`, statistics of different kinds are
+compared). Each such tie gives one warning per node and is stored in the
+node as `node$result$score.ties`, a data frame with columns `covariate`,
+`p.value`, `statistic` and `selected` (absent without ties).
+`par.contrib` holds the asymptotic per-parameter contributions at the
+cut point selected by the permutation test; they do not sum to the
+permutation statistic. For metric covariates, `strucchange.from`,
+`strucchange.to` and `min.bucket` give the same range of left-group sizes
+as in the asymptotic test, but only cut points that can actually be made
+(between distinct covariate values) are evaluated; for ordered covariates
+only `min.bucket` applies, and (unlike the asymptotic test) a single
+admissible cut point is tested. For reproducible trees and forests call
+`set.seed()` before `semtree()` or `semforest()`.}
 
 \item{permutation.teststat}{Character. Test statistic of the permutation
 score tests (used only with `score.test = "permutation"`). `"quadratic"`
@@ -182,10 +190,13 @@ the asymptotic (quadratic) LM search of the asymptotic test, and only the
 omnibus statistic and its p-value come from coin.}
 
 \item{permutation.nresample}{Integer. Number of Monte Carlo resamples B of
-the permutation score tests (default: 9999). Time and memory grow
-linearly with n, B and the number of (focus) parameters; with 7
-parameters and B = 9999, one metric covariate in one node takes about
-2.5 seconds for n = 400 and 17 seconds for n = 4000.}
+the permutation score tests (default: 9999). The cost is roughly 2 seconds
+per metric covariate per node for n = 400 and B = 9999. libcoin's memory
+grows with the square of the number K of distinct covariate values (cut
+points) times the number q of (focus) parameters, about (K q)^2 / 2
+doubles for the covariance, plus K q B doubles for the resampled
+statistics, so metric covariates with thousands of distinct values in a
+node can need several gigabytes.}
 }
 \value{
 A control object containing a list of the above parameters.

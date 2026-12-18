@@ -21,6 +21,9 @@ ScoreSplit <- function(model = NULL, mydata = NULL, control = NULL,
   contrib.max <- NA
   btn.matrix <- NULL
   par.contrib <- NA
+  # permutation score tests: p-value and statistic of every covariate, to
+  # report ties at the best p-value
+  permutation_results <- NULL
   
   # Used for verbose = TRUE and not used outside this function
   # Question: what do these variables refer to?
@@ -152,8 +155,6 @@ ScoreSplit <- function(model = NULL, mydata = NULL, control = NULL,
                              ))
       
       # 26.08.2022: Perform likelihood ratio test if p = 0
-      # (permutation: the Monte Carlo p-value b/B is kept, the likelihood
-      #  ratio only breaks ties between covariates with p = 0)
       # (only possible with a likelihood; for WLS etc. keep p = 0 and
       #  break ties between covariates via the score test statistic)
       pval <- test.results$p.value
@@ -173,11 +174,6 @@ ScoreSplit <- function(model = NULL, mydata = NULL, control = NULL,
                             drop = FALSE]
           subset2 <- mydata[test.results$best_partition, -meta$covariate.ids,
                             drop = FALSE]
-        } else if (permutation && level == "dummy") {
-          # unordered: split by level, as growTree() does
-          is_first <- mydata_sorted[, cur_col] == test.results$cutpoint
-          subset1 <- mydata_sorted[is_first, -meta$covariate.ids, drop = FALSE]
-          subset2 <- mydata_sorted[!is_first, -meta$covariate.ids, drop = FALSE]
         } else {
           subset1 <- mydata_sorted[mydata_sorted[, cur_col] <= test.results$cutpoint,
                                    -meta$covariate.ids, drop = FALSE]
@@ -188,10 +184,8 @@ ScoreSplit <- function(model = NULL, mydata = NULL, control = NULL,
                                   subset2 = subset2, control = control,
                                   invariance = invariance)
         LL.ratio <- LL.baseline - LL.return
-        if (!permutation) {
-          test.results$p.value <- pchisq(q = LL.ratio[1], df = scus$nreg,
-                                         lower.tail = FALSE)
-        }
+        test.results$p.value <- pchisq(q = LL.ratio[1], df = scus$nreg,
+                                       lower.tail = FALSE)
       } else {
         LL.ratio <- NA
       }
@@ -204,9 +198,20 @@ ScoreSplit <- function(model = NULL, mydata = NULL, control = NULL,
       cur.par.contrib <- test.results$par.contrib
       btn <- test.results$btn.matrix
       
-      # 18.08.2022: compare LL_ratio if p-values are zero
-      # 25.11.2025: added isTRUE to catch NA in both 
-      if (isTRUE(pval < p.max | (pval == 0 & LL.ratio > LL.ratio.max))) {
+      if (permutation) {
+        # permutation p-values are never 0, so the likelihood-ratio
+        # tie-break above never refits; equal p-values (e.g. several at the
+        # 1 / (B + 1) floor) are broken by the larger test statistic
+        permutation_results <- rbind(permutation_results, data.frame(
+          covariate = cur.name, p.value = pval, statistic = ts))
+        is_best <- isTRUE(pval < p.max |
+                            (!is.na(name.max) & pval == p.max & ts > LL.max))
+      } else {
+        # 18.08.2022: compare LL_ratio if p-values are zero
+        # 25.11.2025: added isTRUE to catch NA in both 
+        is_best <- isTRUE(pval < p.max | (pval == 0 & LL.ratio > LL.ratio.max))
+      }
+      if (is_best) {
         LL.max <- ts
         split.max <- splt
         col.max <- cur_col
@@ -244,8 +249,15 @@ ScoreSplit <- function(model = NULL, mydata = NULL, control = NULL,
   
   n.comp <- length(cmp.column.ids)
   
-  return(list(LL.max = LL.max, split.max = split.max, name.max = name.max,
+  # permutation: covariates tied at the best p-value (NULL if none)
+  score.ties <- permutation_ties(permutation_results, p.max, name.max)
+  if (!is.null(score.ties)) warn_permutation_ties(score.ties)
+  
+  result <- list(LL.max = LL.max, split.max = split.max, name.max = name.max,
               col.max = col.max, type.max = type.max, n.comp = n.comp,
               btn.matrix = btn.matrix, invariance.filter = NULL, p.max = p.max,
-              LL.ratio.max = LL.ratio.max, par.contrib = par.contrib))
+              LL.ratio.max = LL.ratio.max, par.contrib = par.contrib)
+  # stored only if there are ties, so asymptotic results are unchanged
+  result$score.ties <- score.ties
+  return(result)
 }

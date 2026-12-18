@@ -7,7 +7,12 @@
 - Score-guided trees and forests can use Monte Carlo permutation (conditional
   inference) score tests:
   `semtree_control(score.test = "permutation", permutation.teststat, permutation.nresample)`,
-  via coin; the default remains the asymptotic strucchange tests.
+  via libcoin (metric and ordered covariates) and coin (unordered
+  covariates); the default remains the asymptotic strucchange tests.
+  Monte Carlo p-values of 0 are reported as 1/(B + 1) (temporarily, until
+  coin/libcoin do this themselves); covariates tied at the best p-value are
+  ranked by their test statistic, with a warning, and the ties are stored in
+  `node$result$score.ties`.
 
 # semtree 0.10.0 (2026)
 

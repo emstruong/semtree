@@ -117,16 +117,17 @@ sctest_ordinal_permutation <- function(
 
 # ---- helpers, named for what they return ----
 
-# maximum over the admissible ordered cut points of the per-cut conditional
-# statistic (as libcoin::doTest(ordered = TRUE) and partykit::ctree), with
-# its Monte Carlo p-value. cov_codes are the sorted covariate codes 1..K,
-# aligned with the score rows. A cut after code a puts n_left[a] cases on
-# the left; it is admissible if lower <= n_left[a] <= upper. For a two-group
-# split, the conditional covariance of the left sum of the centred score
-# rows hc is n_left * n_right / (n * (n - 1)) * crossprod(hc), so all cuts
-# follow from cumulative sums of (permuted, standardized) score rows. Memory
-# and time are O(n * q) per resample, whatever the number K of distinct
-# covariate values.
+# libcoin: maximum over the admissible ordered cut points of the per-cut
+# conditional statistic (as in partykit::ctree), with its Monte Carlo
+# p-value. cov_codes are the sorted covariate codes 1..K, aligned with the
+# score rows. A cut after code a puts n_left[a] cases on the left; it is
+# admissible if lower <= n_left[a] <= upper. libcoin only offers a
+# symmetric minbucket, so the admissible range is passed through the codes
+# instead: the codes before the first admissible cut are merged into one
+# code, and so are the codes after the last one. This removes exactly the
+# inadmissible cuts and leaves the statistics at the admissible cuts
+# unchanged. libcoin's memory grows with the square of the number of
+# (merged) codes times the number of score columns.
 maxstat_permutation <- function(
   cov_codes,
   scus,
@@ -135,115 +136,35 @@ maxstat_permutation <- function(
   teststat,
   nresample
 ) {
-  rows <- standardized_score_rows(scus, teststat)
-  n <- NROW(rows)
   n_left <- cumsum(tabulate(cov_codes))
-  cuts <- which(n_left >= lower & n_left <= upper & n_left < n)
+  cuts <- which(n_left >= lower & n_left <= upper & n_left < length(cov_codes))
   if (length(cuts) == 0) {
     return(list(statistic = NA, p.value = 1, index = NA))
   }
-  observed <- cut_statistics(rows, cov_codes, n_left, cuts, teststat) |>
-    as.vector()
-  best <- which.max(observed)
-  resampled_max <- resampled_max_statistics(
-    rows,
-    cov_codes,
-    n_left,
-    cuts,
-    teststat,
-    nresample
-  )
-  # tolerance as in libcoin
-  exceed <- resampled_max >= observed[best] - sqrt(.Machine$double.eps)
+  # n_left increases with the code, so the admissible cuts are contiguous
+  first <- min(cuts)
+  merged_codes <- cov_codes |> pmax(first) |> pmin(max(cuts) + 1L)
+  merged_codes <- merged_codes - first + 1L
+  test <- libcoin::LinStatExpCov(
+    X = merged_codes,
+    Y = permuted_scores(scus),
+    nresample = nresample
+  ) |>
+    libcoin::doTest(teststat = teststat, ordered = TRUE, minbucket = 0)
+  # libcoin returns index NA if no cut point is admissible (e.g. scores
+  # without variance); the callers return no_split_result() in that case
+  index <- test$index + first - 1L
   list(
-    statistic = observed[best],
-    # Monte Carlo p-value b/B, as coin/libcoin return it
-    p.value = mean(exceed),
-    index = cuts[best],
-    par.contrib = contributions_at(scus, n_left[cuts[best]]),
+    statistic = test$TestStatistic,
+    p.value = monte_carlo_p_value(test$p.value, nresample),
+    index = index,
+    par.contrib = if (is.na(index)) {
+      NA
+    } else {
+      contributions_at(scus, n_left[index])
+    },
     btn.matrix = NA
   )
-}
-
-# centred, decorrelated score rows, standardized so that the statistic at a
-# cut is a plain sum of squares ("quadratic", via the Moore-Penrose root of
-# crossprod, as libcoin) or a plain maximum ("maximum", unit diagonal)
-standardized_score_rows <- function(scus, teststat) {
-  centred <- permuted_scores(scus) |>
-    unname() |>
-    scale(center = TRUE, scale = FALSE)
-  cross <- crossprod(centred)
-  if (teststat == "maximum") {
-    sds <- sqrt(diag(cross))
-    sds[sds == 0] <- 1
-    return(sweep(centred, 2, sds, "/"))
-  }
-  eig <- eigen(cross, symmetric = TRUE)
-  keep <- eig$values > max(eig$values) * sqrt(.Machine$double.eps)
-  inverse_root <- eig$vectors[, keep, drop = FALSE] %*%
-    diag(1 / sqrt(eig$values[keep]), nrow = sum(keep))
-  centred %*% inverse_root
-}
-
-# statistic at each admissible cut for score rows in the order given by
-# rows_order (several resamples stacked: one block of n rows each); returns
-# a length(cuts) x n_blocks matrix
-cut_statistics <- function(
-  rows,
-  cov_codes,
-  n_left,
-  cuts,
-  teststat,
-  rows_order = seq_len(NROW(rows))
-) {
-  n <- NROW(rows)
-  n_codes <- length(n_left)
-  n_blocks <- length(rows_order) / n
-  block_offset <- rep(seq_len(n_blocks) - 1, each = n) * n_codes
-  # left sums: per-code sums (rows themselves without ties), accumulated
-  # within each block
-  code_sums <- rows[rows_order, , drop = FALSE]
-  if (n_codes < n) {
-    code_sums <- code_sums |>
-      rowsum(group = block_offset + cov_codes, reorder = TRUE) |>
-      unname()
-  }
-  running <- apply(code_sums, 2, cumsum)
-  at_cut <- rep(seq_len(n_blocks) - 1, each = length(cuts)) * n_codes + cuts
-  block_start <- rep(seq_len(n_blocks) - 1, each = length(cuts)) * n_codes
-  left_sums <- running[at_cut, , drop = FALSE] -
-    rbind(0, running)[block_start + 1, , drop = FALSE]
-  n_l <- n_left[cuts]
-  inverse_variance <- n * (n - 1) / (n_l * (n - n_l))
-  statistic <- if (teststat == "quadratic") {
-    rowSums(left_sums^2) * inverse_variance
-  } else {
-    (abs(left_sums) |> as.data.frame() |> do.call(what = pmax)) *
-      sqrt(inverse_variance)
-  }
-  matrix(statistic, nrow = length(cuts))
-}
-
-# maximum over cuts of the statistic in each of nresample permutations,
-# processed in blocks of about 10^6 score-row entries
-resampled_max_statistics <- function(
-  rows,
-  cov_codes,
-  n_left,
-  cuts,
-  teststat,
-  nresample
-) {
-  n <- NROW(rows)
-  block_size <- max(1L, floor(1e6 / (n * NCOL(rows))))
-  seq_len(nresample) |>
-    split(ceiling(seq_len(nresample) / block_size)) |>
-    lapply(\(block) {
-      rows_order <- lapply(block, \(b) sample.int(n)) |> unlist()
-      cut_statistics(rows, cov_codes, n_left, cuts, teststat, rows_order) |>
-        apply(2, max)
-    }) |>
-    unlist(use.names = FALSE)
 }
 
 # coin: permutation analogue of the LM test for categorical covariates
@@ -266,9 +187,26 @@ with_coin_lm_test <- function(
     distribution = coin::approximate(nresample = nresample)
   )
   test.results$statistic <- coin::statistic(test) |> as.numeric()
-  # Monte Carlo p-value as coin returns it (b/B)
-  test.results$p.value <- coin::pvalue(test) |> as.numeric()
+  test.results$p.value <- coin::pvalue(test) |>
+    as.numeric() |>
+    monte_carlo_p_value(nresample)
   test.results
+}
+
+# the Monte Carlo p-value b/B as coin/libcoin return it, except that p = 0
+# (b = 0) becomes 1 / (B + 1), i.e. (b + 1) / (B + 1) at b = 0, so that a
+# permutation p-value is never 0.
+# TODO: remove the p == 0 override once Hothorn's coin/libcoin return
+# (b + 1) / (B + 1) themselves (or never return 0).
+# Known inconsistency: b = 0 gives 1 / (B + 1), which is slightly larger than
+# the verbatim 1 / B for b = 1, so p is not monotone in b at the extreme.
+# This only matters when two very strong covariates are both near the
+# minimum p (ScoreSplit() then prefers the one with p = 1 / B).
+monte_carlo_p_value <- function(p, nresample) {
+  if (p == 0) {
+    return(1 / (nresample + 1))
+  }
+  p
 }
 
 # decorrelated (and focus-selected) score rows, i.e. the increments of the
@@ -286,6 +224,40 @@ contributions_at <- function(scus, n_left) {
 
 no_split_result <- function() {
   list(statistic = NA, p.value = 1, cutpoint = NA, par.contrib = NA)
+}
+
+# covariates tied at the best permutation p-value p_best, with their
+# p-values and statistics and which one was selected (the larger statistic);
+# NULL without ties. results has one row per tested covariate.
+permutation_ties <- function(results, p_best, selected) {
+  if (is.null(results) || is.na(selected)) {
+    return(NULL)
+  }
+  ties <- results[results$p.value %in% p_best, , drop = FALSE]
+  if (NROW(ties) < 2) {
+    return(NULL)
+  }
+  ties$selected <- ties$covariate == selected
+  rownames(ties) <- NULL
+  ties
+}
+
+# one warning per node that names the tied covariates
+warn_permutation_ties <- function(ties) {
+  tied <- paste0(
+    ties$covariate,
+    " (p = ",
+    signif(ties$p.value, 4),
+    ", statistic = ",
+    signif(ties$statistic, 4),
+    ")"
+  )
+  ui_warn(
+    "Permutation score tests tied at the best p-value: ",
+    paste(tied, collapse = ", "),
+    ". Selected by the larger test statistic: ",
+    ties$covariate[ties$selected]
+  )
 }
 
 # statistic for one covariate from semtree_control(permutation.teststat):
@@ -306,10 +278,12 @@ permutation_teststat_for <- function(cov_name, teststat) {
 
 # called by semtree() before growing a permutation score tree
 check_permutation_control <- function(control, covariate_names) {
-  if (!requireNamespace("coin", quietly = TRUE)) {
+  has_coin <- requireNamespace("coin", quietly = TRUE) &&
+    requireNamespace("libcoin", quietly = TRUE)
+  if (!has_coin) {
     ui_stop(
-      "score.test = \"permutation\" requires the package coin. ",
-      "Please install it."
+      "score.test = \"permutation\" requires the packages coin and libcoin. ",
+      "Please install them."
     )
   }
   listed <- names(control$permutation.teststat)

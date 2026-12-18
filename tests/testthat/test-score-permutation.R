@@ -63,6 +63,13 @@ hand_opg_lm_at <- function(scus, k) {
   drop(t(w) %*% solve(crossprod(h) * k * (n - k) / n^2) %*% w)
 }
 
+# Monte Carlo p-value b/B, or 1/(B + 1) for b = 0
+expect_monte_carlo_p <- function(p, nresample) {
+  expect_true(p > 0)
+  on_grid <- isTRUE(all.equal(p * nresample, round(p * nresample)))
+  expect_true(on_grid || isTRUE(all.equal(p, 1 / (nresample + 1))))
+}
+
 control_list <- function(...) {
   utils::modifyList(
     list(
@@ -142,7 +149,7 @@ test_that("metric permutation test is the conditional maxLM", {
     hand_opg_lm_at(metric$scus, quad$index),
     tolerance = 1e-5
   )
-  expect_equal(quad$p.value * 999, round(quad$p.value * 999))
+  expect_monte_carlo_p(quad$p.value, 999)
 
   set.seed(1)
   maxi <- semtree:::sctest_continuous_permutation(
@@ -156,7 +163,7 @@ test_that("metric permutation test is the conditional maxLM", {
   )
   expect_equal(maxi$statistic, 2.626982, tolerance = 1e-5)
   expect_identical(maxi$index, 288L)
-  expect_equal(maxi$p.value * 999, round(maxi$p.value * 999))
+  expect_monte_carlo_p(maxi$p.value, 999)
 
   # par.contrib: asymptotic formula at the permutation cut point
   asym <- semtree:::sctest_continuous(
@@ -245,23 +252,62 @@ test_that("metric admissible range is the one of sctest_continuous()", {
   expect_true(is.na(run(0.15, 0.85)$statistic))
 })
 
-test_that("metric permutation test needs memory linear in n", {
-  # libcoin's K-level covariance would need about (n * q)^2 * 8 bytes here
+test_that("asymmetric admissible ranges are passed to libcoin exactly", {
+  set.seed(3)
+  ties <- sorted_process(round(rnorm(lgcm_n), 1))
+  values <- as.numeric(ties$cov_sort)
+  codes <- match(values, unique(values))
+  n_left <- cumsum(tabulate(codes))
+  for (range in list(c(60, 300), c(150, 160), c(0, lgcm_n))) {
+    set.seed(1)
+    test <- semtree:::maxstat_permutation(
+      codes,
+      ties$scus,
+      lower = range[1],
+      upper = range[2],
+      teststat = "quadratic",
+      nresample = 99L
+    )
+    admissible <- which(
+      n_left >= range[1] & n_left <= range[2] & n_left < lgcm_n
+    )
+    by_hand <- n_left[admissible] |>
+      vapply(\(k) hand_quadratic_at(ties$scus, k), numeric(1))
+    expect_equal(test$statistic, max(by_hand))
+    expect_identical(test$index, admissible[which.max(by_hand)])
+    expect_monte_carlo_p(test$p.value, 99)
+  }
+})
+
+test_that("Monte Carlo p-values of 0 become 1 / (B + 1), others verbatim", {
+  expect_identical(semtree:::monte_carlo_p_value(0, 99L), 1 / 100)
+  expect_identical(semtree:::monte_carlo_p_value(1 / 99, 99L), 1 / 99)
+  expect_identical(semtree:::monte_carlo_p_value(0.5, 9999L), 0.5)
+  expect_identical(semtree:::monte_carlo_p_value(1, 9999L), 1)
+
+  # a strong split: b = 0, so p is the floor for libcoin and coin alike
+  strong <- sorted_process(as.numeric(lgcm$agegroup))
   set.seed(1)
-  n <- 20000
-  increments <- matrix(rnorm(n * 3), n)
-  scus <- list(process = rbind(0, apply(increments, 2, cumsum)), nobs = n)
-  test <- semtree:::sctest_continuous_permutation(
-    sort(rnorm(n)),
-    scus,
+  metric <- semtree:::sctest_continuous_permutation(
+    strong$cov_sort,
+    strong$scus,
     0.15,
     0.85,
     0,
     "quadratic",
-    9L
+    99L
   )
-  expect_true(is.finite(test$statistic))
-  expect_equal(test$p.value * 9, round(test$p.value * 9))
+  expect_identical(metric$p.value, 1 / 100)
+  dummy <- sorted_process(factor(lgcm$agegroup))
+  set.seed(1)
+  categorical <- semtree:::sctest_permutation(
+    "dummy",
+    "quadratic",
+    dummy$cov_sort,
+    dummy$scus,
+    control_list(permutation.nresample = 99L)
+  )
+  expect_identical(categorical$p.value, 1 / 100)
 })
 
 test_that("dummy permutation test is coin's independence_test", {
@@ -285,7 +331,7 @@ test_that("dummy permutation test is coin's independence_test", {
     expect_equal(test$statistic, coin_stat)
     expect_identical(test$cutpoint, asym$cutpoint)
     expect_identical(test$par.contrib, asym$par.contrib)
-    expect_equal(test$p.value * 999, round(test$p.value * 999))
+    expect_monte_carlo_p(test$p.value, 999)
   }
   set.seed(2)
   quad <- semtree:::sctest_permutation(
@@ -432,7 +478,7 @@ test_that("non-default nresample gives p-values on the 1/B grid", {
     "quadratic",
     99L
   )
-  expect_equal(test$p.value * 99, round(test$p.value * 99))
+  expect_monte_carlo_p(test$p.value, 99)
 })
 
 # ---- 9. toy trees of test-score-tests.R ----
@@ -633,9 +679,10 @@ test_that("permutation score forests are reproducible with set.seed()", {
   expect_identical(grow(), grow())
 })
 
-test_that("unordered binary covariates with p = 0 are selected", {
-  # regression test: the p == 0 likelihood-ratio tie-break used to subset an
-  # unordered factor with "<=", which dropped the covariate
+test_that("strong unordered binary covariates are selected without refits", {
+  # the p == 0 likelihood-ratio tie-break subsets an unordered factor with
+  # "<=" (a known issue of the asymptotic path); permutation p-values are
+  # never 0, so it never fires and no submodels are fitted
   set.seed(5)
   n <- 400
   dat <- data.frame(
@@ -644,6 +691,10 @@ test_that("unordered binary covariates with p = 0 are selected", {
   )
   dat$y <- rnorm(n) + ifelse(dat$grp == "b", 1, 0)
   fit <- lavaan::lavaan("y ~~ y; y ~ 1", data = dat)
+  testthat::local_mocked_bindings(
+    fitSubmodels = function(...) stop("no refits expected"),
+    .package = "semtree"
+  )
   set.seed(1)
   expect_no_warning(utils::capture.output(
     tree <- semtree(
@@ -653,14 +704,53 @@ test_that("unordered binary covariates with p = 0 are selected", {
     )
   ))
   expect_identical(tree$rule$name, "grp")
-  # the Monte Carlo p-value b/B is kept (not replaced by an LR p-value)
-  expect_identical(tree$p, 0)
+  # b = 0: the floor 1 / (B + 1)
+  expect_identical(tree$p, 1 / 100)
 })
 
-test_that("permutation tree p-values stay on the 1/B grid", {
+test_that("ties at the best p-value go to the larger statistic, with a warning", {
+  set.seed(6)
+  n <- 400
+  dat <- data.frame(weak = rnorm(n), strong = rnorm(n), noise = rnorm(n))
+  dat$y <- rnorm(n) + ifelse(dat$weak > 0, 1, 0) + ifelse(dat$strong > 0, 2, 0)
+  fit <- lavaan::lavaan("y ~~ y; y ~ 1", data = dat)
+  set.seed(1)
+  output <- utils::capture.output(
+    tree <- semtree(fit, dat, control = biv_control(max.depth = 1))
+  )
+  expect_identical(tree$rule$name, "strong")
+  ties <- tree$result$score.ties
+  expect_s3_class(ties, "data.frame")
+  expect_identical(ties$covariate, c("weak", "strong"))
+  expect_identical(ties$p.value, c(1 / 100, 1 / 100))
+  expect_identical(ties$selected, c(FALSE, TRUE))
+  expect_true(ties$statistic[2] > ties$statistic[1])
+  warning_line <- output[stringr::str_detect(
+    output,
+    stringr::fixed("tied at the best p-value")
+  )]
+  expect_length(warning_line, 1)
+  expect_true(all(stringr::str_detect(
+    warning_line,
+    stringr::fixed(c("weak (p = 0.01", "strong (p = 0.01", "statistic = "))
+  )))
+
+  # no ties: nothing stored
+  set.seed(1)
+  utils::capture.output(
+    no_ties <- semtree(
+      fit,
+      dat[, c("y", "strong", "noise")],
+      control = biv_control(max.depth = 1)
+    )
+  )
+  expect_null(no_ties$result$score.ties)
+})
+
+test_that("permutation tree p-values are b/B or 1/(B + 1)", {
   set.seed(1)
   tree <- semtree(biv_fit, biv, control = biv_control(max.depth = 1))
-  expect_equal(tree$p * 99, round(tree$p * 99))
+  expect_monte_carlo_p(tree$p, 99)
 })
 
 # ---- 14. default behaviour unchanged ----
