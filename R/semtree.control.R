@@ -85,8 +85,9 @@
 #' growth on very large datasets at the cost of a less exhaustive search.
 #' @param num_surrogates Integer. Experimental feature. Not for productive use. Number of surrogates for surrogate splitting
 #' @param lavaan.fast Logical, default FALSE. lavaan models only. If TRUE, node
-#' models stored in the tree are fitted with \code{test = "none"},
-#' \code{baseline = FALSE}, \code{check.post = FALSE}, \code{check.vcov = FALSE}.
+#' models stored in the tree are fitted with \code{test = "none"} and
+#' \code{baseline = FALSE}. lavaan's convergence and admissibility checks stay
+#' on, so non-converged fits and inadmissible solutions are still reported.
 #' Splits, p-values, parameter estimates, standard errors, scores and variable
 #' importance are unchanged, but \code{lavaan::fitMeasures()} and the
 #' chi-square test are unavailable on \code{node$model}. Independently of this

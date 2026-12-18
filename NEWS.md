@@ -4,11 +4,11 @@
 
 - New native plot function that supports customizable tree plots with diagrams
 - New vignette for helper functions
-- `semtree_control(lavaan.fast = TRUE)` skips lavaan's test statistic, baseline
-  model and post-checks for node models (faster; `fitMeasures()` unavailable on
-  node models). Internal lavaan fits used only for log-likelihoods now skip
-  standard errors, test statistics and baseline models; trees and forests are
-  unchanged.
+- `semtree_control(lavaan.fast = TRUE)` skips lavaan's test statistic and baseline
+  model for node models (faster; `fitMeasures()` unavailable on node models).
+  Internal lavaan fits used only for log-likelihoods now skip standard errors,
+  test statistics and baseline models; trees and forests are unchanged.
+  lavaan's convergence and admissibility checks always stay on.
 
 # semtree 0.10.0 (2026)
 

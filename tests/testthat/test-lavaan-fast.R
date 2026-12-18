@@ -95,7 +95,15 @@ grow <- function(fit, data, method, fast, ...) {
 
 test_that("helper returns only known, never-forbidden options", {
   known <- names(lavaan::lavOptions())
-  forbidden <- c("loglik", "implied", "h1", "check.gradient", "check.start")
+  forbidden <- c(
+    "loglik",
+    "implied",
+    "h1",
+    "check.gradient",
+    "check.start",
+    "check.post",
+    "check.vcov"
+  )
   sets <- list(
     lavaan_fit_options("discarded"),
     lavaan_fit_options("refit"),
@@ -109,10 +117,43 @@ test_that("helper returns only known, never-forbidden options", {
   expect_false("se" %in% names(lavaan_fit_options("node", fast = TRUE)))
   expect_identical(lavaan_fit_options("node", fast = FALSE), list())
   expect_identical(lavaan_fit_options("node", fast = NULL), list())
-  expect_false(any(
-    c("check.post", "check.vcov") %in% names(lavaan_fit_options("refit"))
-  ))
-  expect_length(lavaan_fit_options("discarded"), 5L)
+  expect_length(lavaan_fit_options("discarded"), 3L)
+})
+
+test_that("failed and inadmissible fits stay visible under every option set", {
+  # loading of y1 must exceed 1: its residual variance turns negative
+  set.seed(42)
+  heywood_cov <- 2 * matrix(c(1, .8, .8, .8, 1, .4, .8, .4, 1), 3)
+  heywood <- as.data.frame(
+    MASS::mvrnorm(100, rep(0, 3), heywood_cov, empirical = TRUE)
+  )
+  names(heywood) <- paste0("y", 1:3)
+  one_factor <- "F =~ y1 + y2 + y3"
+  sets <- list(
+    discarded = lavaan_fit_options("discarded"),
+    refit = lavaan_fit_options("refit"),
+    node = lavaan_fit_options("node", fast = FALSE),
+    node_fast = lavaan_fit_options("node", fast = TRUE)
+  )
+  for (set in sets) {
+    expect_warning(
+      inadmissible <- do.call(cfa, c(list(one_factor, data = heywood), set)),
+      "variances are negative",
+      fixed = TRUE
+    )
+    # lavInspect() reruns the post-check and repeats its warning
+    expect_false(suppressWarnings(lavInspect(inadmissible, "post.check")))
+    expect_true(lavInspect(inadmissible, "converged"))
+
+    unconverged <- suppressWarnings(do.call(
+      cfa,
+      c(
+        list(one_factor, data = heywood, control = list(iter.max = 2)),
+        set
+      )
+    ))
+    expect_false(lavInspect(unconverged, "converged"))
+  }
 })
 
 test_that("option sets leave every read quantity identical per fit", {

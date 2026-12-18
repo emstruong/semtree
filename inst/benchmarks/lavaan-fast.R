@@ -3,7 +3,7 @@
 # Compares three configurations, alternated within one process:
 #   "none"     no lavaan switches at all (behaviour before this change)
 #   "default"  helper fits skip se/test/baseline (lavaan.fast = FALSE)
-#   "fast"     default + node models skip test/baseline/post-checks
+#   "fast"     default + node models skip test/baseline
 #
 # Run from the package root:
 #   OPENBLAS_NUM_THREADS=1 Rscript inst/benchmarks/lavaan-fast.R
