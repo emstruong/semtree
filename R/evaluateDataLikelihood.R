@@ -144,14 +144,17 @@ evaluateDataLikelihood <-
      
         
         tryCatch({
-          modelrun <- lavaan::lavaan(
-            lavaan::parTable(model),
-            data = data,
-            control = list(
-              optim.method = "none",
-              optim.force.converged = TRUE
-            )
-          )
+          modelrun <- do.call(lavaan::lavaan, c(
+            list(
+              quote(lavaan::parTable(model)),
+              data = quote(data),
+              control = list(
+                optim.method = "none",
+                optim.force.converged = TRUE
+              )
+            ),
+            lavaan_fit_options("refit")
+          ))
           
           # evaluate likelihood
           ll <- -2 * as.numeric(lavaan::logLik(modelrun))

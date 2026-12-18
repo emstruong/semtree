@@ -84,6 +84,14 @@
 #' Values `> 0` evaluate random chunks of split points, which can speed up tree
 #' growth on very large datasets at the cost of a less exhaustive search.
 #' @param num_surrogates Integer. Experimental feature. Not for productive use. Number of surrogates for surrogate splitting
+#' @param lavaan.fast Logical, default FALSE. lavaan models only. If TRUE, node
+#' models stored in the tree are fitted with \code{test = "none"},
+#' \code{baseline = FALSE}, \code{check.post = FALSE}, \code{check.vcov = FALSE}.
+#' Splits, p-values, parameter estimates, standard errors, scores and variable
+#' importance are unchanged, but \code{lavaan::fitMeasures()} and the
+#' chi-square test are unavailable on \code{node$model}. Independently of this
+#' option, internal helper fits used only for their log-likelihood always skip
+#' standard errors, test statistics and the baseline model.
 #' @return A control object containing a list of the above parameters.
 #' @author Andreas M. Brandmaier, John J. Prindle, Manuel Arnold
 #' @seealso \code{\link{semtree}}
@@ -135,7 +143,8 @@ semtree_control <-
            loglik = c("default", "model", "mvn"),
            check.convergence = TRUE,
            chunk.random.samples = 0,
-           num_surrogates = 0)
+           num_surrogates = 0,
+           lavaan.fast = FALSE)
   {
     options <- list()
     # verbose output during generation of SEMTree
@@ -203,6 +212,9 @@ semtree_control <-
     options$chunk.random.samples =  chunk.random.samples
     # number of surrogates
     options$num_surrogates = num_surrogates
+    # skip lavaan post-estimation work for stored node models
+    stopifnot(is.logical(lavaan.fast), length(lavaan.fast) == 1L, !is.na(lavaan.fast))
+    options$lavaan.fast <- lavaan.fast
     
     class(options) <- "semtree.control"
     
