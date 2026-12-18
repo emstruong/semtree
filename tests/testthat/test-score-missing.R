@@ -158,7 +158,48 @@ test_that("OpenMx models with definition variables and missing model variables a
     mxData(d, type = "raw")
   )
   def_fit <- mxRun(def_model, silent = TRUE)
-  expect_error(
-    semtree(def_fit, data = d, predictors = "z", control = ctrl)
+  expect_output(
+    try(
+      semtree(def_fit, data = d, predictors = "z", control = ctrl),
+      silent = TRUE
+    ),
+    "definition variables"
   )
+})
+
+test_that("a covariate with missing values is tested on the refitted model", {
+  set.seed(3)
+  n <- 400
+  z <- rnorm(n)
+  y <- rnorm(n, 0.4 * (z > 0))
+  x2 <- rnorm(n)
+  y[sample(n, 40)] <- NA
+  z[1:100] <- NA
+  d <- data.frame(y = y, x2 = x2, z = z)
+  model <- "y ~~ y; y ~ 1; x2 ~~ x2; x2 ~ 1"
+  ctrl <- semtree_control(method = "score", max.depth = 1)
+  tree <- suppressWarnings(semtree(
+    lavaan(model, data = d, missing = "ml"),
+    data = d,
+    control = ctrl
+  ))
+  observed <- d[!is.na(d$z), ]
+  tree_observed <- suppressWarnings(semtree(
+    lavaan(model, data = observed, missing = "ml"),
+    data = observed,
+    control = ctrl
+  ))
+  expect_equal(tree$caption, tree_observed$caption)
+  expect_equal(tree$p, tree_observed$p)
+})
+
+test_that("a sparsely observed covariate is skipped, not the whole node", {
+  sparse <- missing_covariate
+  sparse$z[-(1:4)] <- NA
+  fit <- lavaan(lav_model, data = sparse)
+  expect_output(
+    tree <- semtree(fit, data = sparse, control = ctrl),
+    "Skipping the score test of z"
+  )
+  expect_equal(tree$rule$name, "w")
 })

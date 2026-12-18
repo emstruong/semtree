@@ -651,7 +651,7 @@ growTree <- function(model = NULL, mydata = NULL,
     # Surrogate Variables
     ##########################
     if (control$num_surrogates > 0) {
-      node$rule_surrogates <- surrogate( node$rule, mydata[, meta$covariate.ids, drop = FALSE])
+      node$rule_surrogates <- surrogate(node$rule, mydata[, meta$covariate.ids, drop = FALSE])
       # route cases missing on the split variable by the first surrogate
       # observed on them (same rule as traverse() uses for prediction)
       if (!control$use.all) {

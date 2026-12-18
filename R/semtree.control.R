@@ -53,7 +53,8 @@
 #' issues. This is rather appropriate for debugging than for end users.
 #' @param use.all Boolean. Treatment of missing variables. By default, missing values
 #' stay in a decision node. If TRUE, cases are distributed according to a
-#' maximum likelihood principle to the child nodes.
+#' maximum likelihood principle to the child nodes. With score tests
+#' (\code{method = "score"}), only available for OpenMx models.
 #' @param linear Boolean. If TRUE (default), the structural equation model is assumed to
 #' not contain any nonlinear parameter constraints and scores are computed
 #' analytically, resulting in a shorter runtime. Only relevant for models fitted
@@ -83,7 +84,10 @@
 #' `method = "naive"`. `0` (default) evaluates all eligible split points.
 #' Values `> 0` evaluate random chunks of split points, which can speed up tree
 #' growth on very large datasets at the cost of a less exhaustive search.
-#' @param num_surrogates Integer. Experimental feature. Not for productive use. Number of surrogates for surrogate splitting
+#' @param num_surrogates Integer. Number of surrogate splits stored in each node. Cases
+#' missing on the split variable are passed to the child node given by the first
+#' surrogate variable they are observed on, both when growing the tree and in
+#' \code{traverse()}. Cases missing on all of them stay in the decision node.
 #' @return A control object containing a list of the above parameters.
 #' @author Andreas M. Brandmaier, John J. Prindle, Manuel Arnold
 #' @seealso \code{\link{semtree}}

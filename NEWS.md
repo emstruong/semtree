@@ -4,6 +4,32 @@
 
 - New native plot function that supports customizable tree plots with diagrams
 - New vignette for helper functions
+- Score-based tests (`method = "score"`) support missing data:
+  - Predictors may have missing values. Each predictor is tested on the
+    cases observed on it; if this drops cases, the model is refitted on
+    these cases first (as with `method = "naive"`). Predictors observed on
+    fewer than `min.N` cases are skipped with a warning.
+  - Missing values in the model variables are supported for lavaan models
+    (listwise deletion or FIML) and OpenMx models with FIML (casewise FIML
+    scores). Score rows are matched to the cases of the data, so cases
+    deleted by lavaan no longer make the tree silently stop at the root.
+    OpenMx models with definition variables and ctsem models still require
+    complete model variables (ctsem models also complete predictors).
+  - Size of the tests is only guaranteed if missingness of the model
+    variables does not depend on the predictors beyond what the model
+    implies (MCAR or MAR given the model variables).
+  - `use.all = TRUE` is only available for OpenMx models.
+
+## Changes
+
+- With `num_surrogates > 0`, cases missing on the split variable are now
+  routed to the child nodes by the surrogate splits when the tree is grown
+  (for all methods), as `traverse()` already did for prediction. This can
+  change the sample sizes of child nodes compared to earlier versions.
+
+## Bug fixes
+
+- `traverse()` now uses the surrogate split if a node has exactly one.
 
 # semtree 0.10.0 (2026)
 

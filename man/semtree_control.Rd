@@ -69,7 +69,8 @@ type correction. p-values are adjusted for the number of variables tested.}
 
 \item{use.all}{Boolean. Treatment of missing variables. By default, missing values
 stay in a decision node. If TRUE, cases are distributed according to a
-maximum likelihood principle to the child nodes.}
+maximum likelihood principle to the child nodes. With score tests
+(\code{method = "score"}), only available for OpenMx models.}
 
 \item{seed}{Default: `NA`. Set a random-number seed to make randomized parts
 of tree analysis reproducible (for example, in fair splitting or subsampling
@@ -130,7 +131,10 @@ multivariate normal density and the model-implied mean and covariance matrix.}
 Values `> 0` evaluate random chunks of split points, which can speed up tree
 growth on very large datasets at the cost of a less exhaustive search.}
 
-\item{num_surrogates}{Integer. Experimental feature. Not for productive use. Number of surrogates for surrogate splitting}
+\item{num_surrogates}{Integer. Number of surrogate splits stored in each node. Cases
+missing on the split variable are passed to the child node given by the first
+surrogate variable they are observed on, both when growing the tree and in
+\code{traverse()}. Cases missing on all of them stay in the decision node.}
 }
 \value{
 A control object containing a list of the above parameters.
