@@ -23,6 +23,7 @@ ScoreSplit <- function(model = NULL, mydata = NULL, control = NULL,
   par.contrib <- NA
   # permutation score tests: p-value and statistic of every covariate, to
   # report ties at the best p-value
+  permutation <- identical(control$score.test, "permutation")
   permutation_results <- NULL
   
   # Used for verbose = TRUE and not used outside this function
@@ -110,7 +111,6 @@ ScoreSplit <- function(model = NULL, mydata = NULL, control = NULL,
       }
       
       # permutation (conditional inference) version of the score test
-      permutation <- identical(control$score.test, "permutation")
       if (permutation) {
         teststat <- permutation_teststat_for(cur.name, control$permutation.teststat)
         cur.test <- paste0(cur.test, " (permutation, ", teststat, ")")
@@ -250,8 +250,9 @@ ScoreSplit <- function(model = NULL, mydata = NULL, control = NULL,
   n.comp <- length(cmp.column.ids)
   
   # permutation: covariates tied at the best p-value (NULL if none)
-  score.ties <- permutation_ties(permutation_results, p.max, name.max)
-  if (!is.null(score.ties)) warn_permutation_ties(score.ties)
+  score.ties <- permutation_ties(permutation_results, p.max, name.max,
+                                 split.max)
+  if (!is.null(score.ties)) warn_permutation_ties(score.ties, control$alpha)
   
   result <- list(LL.max = LL.max, split.max = split.max, name.max = name.max,
               col.max = col.max, type.max = type.max, n.comp = n.comp,

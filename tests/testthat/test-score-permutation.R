@@ -570,6 +570,7 @@ biv_control <- function(max.depth = 2, ...) {
 }
 
 test_that("mixed statistics are labelled per covariate in verbose output", {
+  skip_if_not_installed("stringr")
   ctrl <- biv_control(
     permutation.teststat = c("maximum", x2 = "quadratic"),
     verbose = TRUE
@@ -587,9 +588,13 @@ test_that("mixed statistics are labelled per covariate in verbose output", {
 })
 
 test_that("permutation trees are reproducible with set.seed()", {
+  # capture.output: the grp1/x2 tie message (tested below)
   grow <- function() {
     set.seed(1)
-    semtree(biv_fit, biv, control = biv_control())
+    utils::capture.output(
+      tree <- semtree(biv_fit, biv, control = biv_control())
+    )
+    tree
   }
   tree_a <- grow()
   tree_b <- grow()
@@ -691,8 +696,13 @@ test_that("strong unordered binary covariates are selected without refits", {
   )
   dat$y <- rnorm(n) + ifelse(dat$grp == "b", 1, 0)
   fit <- lavaan::lavaan("y ~~ y; y ~ 1", data = dat)
+  # growTree() catches errors from ScoreSplit(), so count the calls
+  refits <- 0
   testthat::local_mocked_bindings(
-    fitSubmodels = function(...) stop("no refits expected"),
+    fitSubmodels = function(...) {
+      refits <<- refits + 1
+      stop("no refits expected")
+    },
     .package = "semtree"
   )
   set.seed(1)
@@ -703,12 +713,14 @@ test_that("strong unordered binary covariates are selected without refits", {
       control = biv_control(max.depth = 1)
     )
   ))
+  expect_identical(refits, 0)
   expect_identical(tree$rule$name, "grp")
   # b = 0: the floor 1 / (B + 1)
   expect_identical(tree$p, 1 / 100)
 })
 
 test_that("ties at the best p-value go to the larger statistic, with a warning", {
+  skip_if_not_installed("stringr")
   set.seed(6)
   n <- 400
   dat <- data.frame(weak = rnorm(n), strong = rnorm(n), noise = rnorm(n))
@@ -747,9 +759,74 @@ test_that("ties at the best p-value go to the larger statistic, with a warning",
   expect_null(no_ties$result$score.ties)
 })
 
+test_that("ties above alpha are stored without a message", {
+  skip_if_not_installed("stringr")
+  ties <- data.frame(
+    covariate = c("a", "b"),
+    p.value = c(0.37, 0.37),
+    statistic = c(1, 2),
+    selected = c(FALSE, TRUE)
+  )
+  expect_identical(
+    utils::capture.output(warn_permutation_ties(ties, 0.05)),
+    character(0)
+  )
+  ties$p.value <- c(0.05, 0.05)
+  output <- utils::capture.output(warn_permutation_ties(ties, 0.05))
+  expect_true(any(stringr::str_detect(
+    output,
+    stringr::fixed("tied at the best p-value")
+  )))
+  # no ties without a selected split
+  results <- ties[, c("covariate", "p.value", "statistic")]
+  expect_null(permutation_ties(results, 0.05, "b", NA))
+  expect_s3_class(permutation_ties(results, 0.05, "b", 1), "data.frame")
+})
+
+test_that("coin path drops score columns without variance", {
+  n <- 50
+  groups <- factor(rep(c("a", "b"), each = 25))
+  fake_scus <- function(h) {
+    list(process = zoo::zoo(rbind(0, apply(h, 2, cumsum))), nobs = nrow(h))
+  }
+  set.seed(1)
+  h <- cbind(rnorm(n) + (groups == "b"), 0)
+  for (teststat in c("quadratic", "maximum")) {
+    set.seed(2)
+    with_constant <- with_coin_lm_test(
+      list(statistic = 1),
+      groups,
+      fake_scus(h),
+      teststat,
+      99
+    )
+    set.seed(2)
+    without <- with_coin_lm_test(
+      list(statistic = 1),
+      groups,
+      fake_scus(h[, 1, drop = FALSE]),
+      teststat,
+      99
+    )
+    expect_identical(with_constant$statistic, without$statistic)
+    expect_identical(with_constant$p.value, without$p.value)
+  }
+  constant <- with_coin_lm_test(
+    list(statistic = 1),
+    groups,
+    fake_scus(matrix(0, n, 2)),
+    "maximum",
+    99
+  )
+  expect_identical(constant, no_split_result())
+})
+
 test_that("permutation tree p-values are b/B or 1/(B + 1)", {
   set.seed(1)
-  tree <- semtree(biv_fit, biv, control = biv_control(max.depth = 1))
+  # capture.output: the grp1/x2 tie message
+  utils::capture.output(
+    tree <- semtree(biv_fit, biv, control = biv_control(max.depth = 1))
+  )
   expect_monte_carlo_p(tree$p, 99)
 })
 

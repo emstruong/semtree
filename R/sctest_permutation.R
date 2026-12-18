@@ -152,7 +152,11 @@ maxstat_permutation <- function(
   ) |>
     libcoin::doTest(teststat = teststat, ordered = TRUE, minbucket = 0)
   # libcoin returns index NA if no cut point is admissible (e.g. scores
-  # without variance); the callers return no_split_result() in that case
+  # without variance); the callers return no_split_result() in that case.
+  # libcoin's Monte Carlo p-value counts resampled statistics strictly
+  # larger than the observed one (coin counts ties as well), so it is too
+  # small when the scores take few distinct values (e.g. binary or Likert
+  # indicators); used as returned (see semtree_control(score.test))
   index <- test$index + first - 1L
   list(
     statistic = test$TestStatistic,
@@ -179,7 +183,14 @@ with_coin_lm_test <- function(
   if (is.na(test.results$statistic)) {
     return(test.results)
   }
+  # score columns without variance carry no information (and coin's
+  # p-value errors on them); libcoin handles them by itself
   scores <- permuted_scores(scus)
+  has_variance <- apply(scores, 2, stats::var) > 0
+  if (!any(has_variance)) {
+    return(no_split_result())
+  }
+  scores <- scores[, has_variance, drop = FALSE]
   groups <- droplevels(cov_sort)
   test <- coin::independence_test(
     scores ~ groups,
@@ -198,10 +209,12 @@ with_coin_lm_test <- function(
 # permutation p-value is never 0.
 # TODO: remove the p == 0 override once Hothorn's coin/libcoin return
 # (b + 1) / (B + 1) themselves (or never return 0).
-# Known inconsistency: b = 0 gives 1 / (B + 1), which is slightly larger than
-# the verbatim 1 / B for b = 1, so p is not monotone in b at the extreme.
+# Known inconsistency at the extreme: b = 0 gives 1 / (B + 1), b = 1 gives
+# the verbatim 1 / B, so the first step of the p-value grid is
+# 1 / (B (B + 1)) instead of 1 / B. 1 / (B + 1) is smaller than 1 / B, so p
+# stays increasing in b and ScoreSplit() prefers the covariate with b = 0.
 # This only matters when two very strong covariates are both near the
-# minimum p (ScoreSplit() then prefers the one with p = 1 / B).
+# minimum p.
 monte_carlo_p_value <- function(p, nresample) {
   if (p == 0) {
     return(1 / (nresample + 1))
@@ -228,9 +241,10 @@ no_split_result <- function() {
 
 # covariates tied at the best permutation p-value p_best, with their
 # p-values and statistics and which one was selected (the larger statistic);
-# NULL without ties. results has one row per tested covariate.
-permutation_ties <- function(results, p_best, selected) {
-  if (is.null(results) || is.na(selected)) {
+# NULL without ties or without a selected split. results has one row per
+# tested covariate.
+permutation_ties <- function(results, p_best, selected, split) {
+  if (is.null(results) || is.na(selected) || is.na(split)) {
     return(NULL)
   }
   ties <- results[results$p.value %in% p_best, , drop = FALSE]
@@ -242,8 +256,13 @@ permutation_ties <- function(results, p_best, selected) {
   ties
 }
 
-# one warning per node that names the tied covariates
-warn_permutation_ties <- function(ties) {
+# one warning per node that names the tied covariates, only if the node
+# can split (best p <= alpha before any Bonferroni adjustment): with small B,
+# ties at large p-values are common and uninformative
+warn_permutation_ties <- function(ties, alpha) {
+  if (ties$p.value[1] > alpha) {
+    return(invisible(NULL))
+  }
   tied <- paste0(
     ties$covariate,
     " (p = ",

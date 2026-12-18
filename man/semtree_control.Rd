@@ -152,16 +152,36 @@ large as the observed one) as coin/libcoin return them, except that a
 p-value of 0 is replaced by 1/(B + 1), so permutation p-values are never
 0 and the likelihood-ratio tie-break of the asymptotic tests (for p = 0)
 never applies (no refits). This override is temporary until coin/libcoin
-return (b + 1)/(B + 1) themselves; because 1/(B + 1) is slightly larger
-than 1/B (b = 1), p is not monotone in b at the extreme, which only
+return (b + 1)/(B + 1) themselves; it makes the p-value grid uneven at
+the extreme (1/(B + 1) for b = 0, then 1/B for b = 1), which only
 matters when two very strong covariates are both near the minimum. The
 smallest p-value is 1/(B + 1), which matters with `bonferroni = TRUE`.
+Because p > 0 is b/B, P(p <= alpha) under the null hypothesis is
+(floor(alpha B) + 1)/(B + 1), which is slightly larger than alpha when
+alpha B is a whole number (e.g. 0.059 for B = 100 and alpha = 0.05);
+choose B such that alpha (B + 1) is a whole number (e.g. 99, 999 or
+9999). libcoin (metric and ordered covariates) counts only resampled
+statistics strictly larger than the observed one, whereas coin
+(unordered covariates) also counts equal ones. With continuous
+indicators this makes no practical difference, but with discrete
+indicators (e.g. binary or Likert items) the case-wise scores take few
+distinct values, ties with the observed statistic are frequent, and the
+libcoin p-values are too small (liberal).
 Covariates with equal permutation p-values (e.g. several at 1/(B + 1))
-are ranked by their permutation test statistic, the larger one wins
-(with mixed `permutation.teststat`, statistics of different kinds are
-compared). Each such tie gives one warning per node and is stored in the
-node as `node$result$score.ties`, a data frame with columns `covariate`,
-`p.value`, `statistic` and `selected` (absent without ties).
+are ranked by their permutation test statistic, the larger one wins.
+These statistics are on different scales for different covariate types,
+even with a single `permutation.teststat`: metric and ordered covariates
+give the maximum over their cut points, binary factors a statistic with
+q degrees of freedom and factors with K levels one with q (K - 1)
+degrees of freedom (q: number of (focus) parameters). Ties are therefore
+won more often by covariates with many cut points or many levels (e.g. a
+fine-grained recoding of a coarser covariate), which reintroduces some of
+the variable-selection bias that comparing p-values avoids. Ties are
+stored in the node as `node$result$score.ties`, a data frame with
+columns `covariate`, `p.value`, `statistic` and `selected` (absent
+without ties). If the tied p-value is at most `alpha`, the tie is also
+reported once per node as a message (printed with the other semtree
+messages, not an R warning).
 `par.contrib` holds the asymptotic per-parameter contributions at the
 cut point selected by the permutation test; they do not sum to the
 permutation statistic. For metric covariates, `strucchange.from`,
