@@ -8,9 +8,14 @@
 #' checks check.post, check.vcov, check.gradient and check.start, so that a
 #' failed or inadmissible fit is always visible as such (converged,
 #' post.check and lavaan's warnings).
+#' Caveat for "discarded": with se = "none" lavaan computes no vcov, so the
+#' vcov check and the "could not compute standard errors" warning (a sign of
+#' non-identification) do not run; such a fit cannot be told apart from an
+#' identified one. Only converged, post.check, gradient and start checks
+#' remain. "refit" and "node" keep se, so that warning still reaches the user.
 #' @param purpose "discarded": fit only read via logLik()/convergence/@Fit@est,
-#'   and warnings are suppressed by the caller. "refit": same option set, but
-#'   warnings reach the user. "node": fit stored as node$model.
+#'   and warnings are suppressed by the caller. "refit": warnings reach the
+#'   user; skips test and baseline only. "node": fit stored as node$model.
 #' @param fast semtree_control()$lavaan.fast; only used for "node".
 #' @return named list of lavaan options known to the installed lavaan
 #' @noRd
@@ -21,8 +26,8 @@ lavaan_fit_options <- function(
   purpose <- match.arg(purpose)
   skipped <- switch(
     purpose,
-    discarded = ,
-    refit = skipped_results(se = TRUE),
+    discarded = skipped_results(se = TRUE),
+    refit = skipped_results(se = FALSE),
     node = if (isTRUE(fast)) skipped_results(se = FALSE) else list()
   )
   skipped[names(skipped) %in% names(lavaan::lavOptions())]

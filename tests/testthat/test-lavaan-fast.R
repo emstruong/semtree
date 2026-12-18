@@ -118,6 +118,44 @@ test_that("helper returns only known, never-forbidden options", {
   expect_identical(lavaan_fit_options("node", fast = FALSE), list())
   expect_identical(lavaan_fit_options("node", fast = NULL), list())
   expect_length(lavaan_fit_options("discarded"), 3L)
+  expect_false("se" %in% names(lavaan_fit_options("refit")))
+})
+
+test_that("under-identification warns unless se is skipped (discarded)", {
+  # x3 uncorrelated with x1 and x2: information matrix is singular
+  set.seed(2)
+  underid_cov <- diag(3)
+  underid_cov[1, 2] <- underid_cov[2, 1] <- .5
+  underid <- as.data.frame(
+    MASS::mvrnorm(100, rep(0, 3), underid_cov, empirical = TRUE)
+  )
+  names(underid) <- paste0("x", 1:3)
+  fit_with <- function(set) {
+    warned <- character(0)
+    fit <- withCallingHandlers(
+      do.call(cfa, c(list("f =~ x1 + x2 + x3", data = underid), set)),
+      warning = function(w) {
+        warned <<- c(warned, conditionMessage(w))
+        invokeRestart("muffleWarning")
+      }
+    )
+    list(fit = fit, warned = paste(warned, collapse = " "))
+  }
+  vcov_warning <- "Could not compute standard errors"
+  user_visible <- list(
+    refit = lavaan_fit_options("refit"),
+    node = lavaan_fit_options("node", fast = FALSE),
+    node_fast = lavaan_fit_options("node", fast = TRUE)
+  )
+  for (set in user_visible) {
+    res <- fit_with(set)
+    expect_true(grepl(vcov_warning, res$warned, fixed = TRUE))
+    expect_identical(res$fit@vcov$se, "standard")
+  }
+  # documented trade-off: discarded fits compute no vcov, so no signal
+  res <- fit_with(lavaan_fit_options("discarded"))
+  expect_false(grepl(vcov_warning, res$warned, fixed = TRUE))
+  expect_identical(res$fit@vcov$se, "none")
 })
 
 test_that("failed and inadmissible fits stay visible under every option set", {
