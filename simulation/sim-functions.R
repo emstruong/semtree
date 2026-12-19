@@ -411,8 +411,8 @@ globally_invariant <- function(condition) {
   )
 }
 
-# semtree prints progress and the tie notice with cat(); keep the log clean.
-# Ties are recorded from the tree itself (node$result$score.ties).
+# semtree prints progress with cat(); keep the log clean. Ties raise an R
+# warning, but they are recorded from the tree itself (node$result$score.ties).
 # Runtime is elapsed time. semtree refits the root model in every tree
 # (refit = TRUE, its default), which is deterministic, so pairing holds.
 grow_tree <- function(template, dat, control, constraints) {

@@ -6,7 +6,7 @@ source("simulation/sim-functions.R") # Summarise, used to re-summarise chunks
 # No "-" anywhere in the path: SimCheck() takes the file name stem as
 # everything before the first "-" of the full path.
 out_dir <- file.path(Sys.getenv("SCRATCH"), "semtree_sim", "")
-stopifnot(!("-" %in% strsplit(out_dir, "")[[1]]))
+stopifnot(!stringr::str_detect(out_dir, stringr::fixed("-")))
 
 # Lists tasks/rows with fewer replications than planned (e.g. hit max_time);
 # resubmit only those array IDs, with the SAME --cpus-per-task:

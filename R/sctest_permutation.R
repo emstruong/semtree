@@ -271,11 +271,12 @@ warn_permutation_ties <- function(ties, alpha) {
     signif(ties$statistic, 4),
     ")"
   )
-  ui_warn(
+  warning(
     "Permutation score tests tied at the best p-value: ",
     paste(tied, collapse = ", "),
     ". Selected by the larger test statistic: ",
-    ties$covariate[ties$selected]
+    ties$covariate[ties$selected],
+    call. = FALSE
   )
 }
 

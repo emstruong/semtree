@@ -7,6 +7,24 @@ skip_if_not_installed("coin")
 library(semtree)
 library(lavaan)
 
+# the bivariate fixture ties grp1 and x2 at p = 1/(B + 1); muffle only that
+# warning where the test is about something else (it is tested on its own)
+muffle_tie_warning <- function(expr) {
+  withCallingHandlers(
+    expr,
+    warning = function(w) {
+      if (
+        stringr::str_detect(
+          conditionMessage(w),
+          stringr::fixed("tied at the best p-value")
+        )
+      ) {
+        invokeRestart("muffleWarning")
+      }
+    }
+  )
+}
+
 # ---- shared fixtures: linear growth curve model on lgcm ----
 
 data(lgcm)
@@ -576,7 +594,9 @@ test_that("mixed statistics are labelled per covariate in verbose output", {
     verbose = TRUE
   )
   set.seed(1)
-  output <- utils::capture.output(tree <- semtree(biv_fit, biv, control = ctrl))
+  output <- utils::capture.output(
+    tree <- muffle_tie_warning(semtree(biv_fit, biv, control = ctrl))
+  )
   expect_true(any(stringr::str_detect(
     output,
     stringr::fixed("(permutation, maximum)")
@@ -588,11 +608,10 @@ test_that("mixed statistics are labelled per covariate in verbose output", {
 })
 
 test_that("permutation trees are reproducible with set.seed()", {
-  # capture.output: the grp1/x2 tie message (tested below)
   grow <- function() {
     set.seed(1)
     utils::capture.output(
-      tree <- semtree(biv_fit, biv, control = biv_control())
+      tree <- muffle_tie_warning(semtree(biv_fit, biv, control = biv_control()))
     )
     tree
   }
@@ -727,8 +746,15 @@ test_that("ties at the best p-value go to the larger statistic, with a warning",
   dat$y <- rnorm(n) + ifelse(dat$weak > 0, 1, 0) + ifelse(dat$strong > 0, 2, 0)
   fit <- lavaan::lavaan("y ~~ y; y ~ 1", data = dat)
   set.seed(1)
-  output <- utils::capture.output(
-    tree <- semtree(fit, dat, control = biv_control(max.depth = 1))
+  warning_text <- character(0)
+  utils::capture.output(
+    tree <- withCallingHandlers(
+      semtree(fit, dat, control = biv_control(max.depth = 1)),
+      warning = function(w) {
+        warning_text <<- c(warning_text, conditionMessage(w))
+        invokeRestart("muffleWarning")
+      }
+    )
   )
   expect_identical(tree$rule$name, "strong")
   ties <- tree$result$score.ties
@@ -737,8 +763,8 @@ test_that("ties at the best p-value go to the larger statistic, with a warning",
   expect_identical(ties$p.value, c(1 / 100, 1 / 100))
   expect_identical(ties$selected, c(FALSE, TRUE))
   expect_true(ties$statistic[2] > ties$statistic[1])
-  warning_line <- output[stringr::str_detect(
-    output,
+  warning_line <- warning_text[stringr::str_detect(
+    warning_text,
     stringr::fixed("tied at the best p-value")
   )]
   expect_length(warning_line, 1)
@@ -759,7 +785,7 @@ test_that("ties at the best p-value go to the larger statistic, with a warning",
   expect_null(no_ties$result$score.ties)
 })
 
-test_that("ties above alpha are stored without a message", {
+test_that("ties above alpha are stored without a warning", {
   skip_if_not_installed("stringr")
   ties <- data.frame(
     covariate = c("a", "b"),
@@ -767,16 +793,13 @@ test_that("ties above alpha are stored without a message", {
     statistic = c(1, 2),
     selected = c(FALSE, TRUE)
   )
-  expect_identical(
-    utils::capture.output(warn_permutation_ties(ties, 0.05)),
-    character(0)
-  )
+  expect_no_warning(warn_permutation_ties(ties, 0.05))
   ties$p.value <- c(0.05, 0.05)
-  output <- utils::capture.output(warn_permutation_ties(ties, 0.05))
-  expect_true(any(stringr::str_detect(
-    output,
-    stringr::fixed("tied at the best p-value")
-  )))
+  expect_warning(
+    warn_permutation_ties(ties, 0.05),
+    "tied at the best p-value",
+    fixed = TRUE
+  )
   # no ties without a selected split
   results <- ties[, c("covariate", "p.value", "statistic")]
   expect_null(permutation_ties(results, 0.05, "b", NA))
@@ -823,9 +846,10 @@ test_that("coin path drops score columns without variance", {
 
 test_that("permutation tree p-values are b/B or 1/(B + 1)", {
   set.seed(1)
-  # capture.output: the grp1/x2 tie message
   utils::capture.output(
-    tree <- semtree(biv_fit, biv, control = biv_control(max.depth = 1))
+    tree <- muffle_tie_warning(
+      semtree(biv_fit, biv, control = biv_control(max.depth = 1))
+    )
   )
   expect_monte_carlo_p(tree$p, 99)
 })

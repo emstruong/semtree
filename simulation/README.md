@@ -178,10 +178,11 @@ alpha/k; `ties_root_sig`, `ties_nodes_sig`), because ties at large p are
 common and uninformative. `ties_changed` counts the splits where the
 larger-statistic rule chose another covariate than the first tied one in
 column order, i.e. where the rule changed the outcome. Table 9 reports
-these rates and counts and the mean tie size. semtree prints
-a notice at nodes with ties that can split; it is printed with `cat()` and
-is not an R warning, so SimDesign does not count it (the simulation reads
-the ties from the tree instead).
+these rates and counts and the mean tie size. semtree raises
+an R warning at nodes with ties that can split. The pilot was run while
+this was still a printed notice; SimDesign now also tallies the warning, but
+the tables read the ties from the tree (`node$result$score.ties`), so the
+results do not depend on it.
 
 ## 5. Known asymptotic issues and whether they affect these results
 

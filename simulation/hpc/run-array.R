@@ -19,7 +19,7 @@ out_dir <- file.path(Sys.getenv("SCRATCH"), "semtree_sim") # no "-" in the path 
 
 stopifnot(!is.na(iseed))
 # SimCheck() takes the file name stem as everything before the first "-"
-stopifnot(!("-" %in% strsplit(out_dir, "")[[1]]))
+stopifnot(!stringr::str_detect(out_dir, stringr::fixed("-")))
 # which semtree the workers load: this branch's private library (R_LIBS in
 # sim-array.slurm), not a CRAN semtree from a module's library
 cat(
