@@ -1,0 +1,26 @@
+\begin{table}
+\centering
+\begin{talltblr}[         %% tabularray outer open
+caption={Diagnostics per study and method, pooled over conditions. Ties: covariates tied at the best permutation p, broken by the larger statistic; significant: Bonferroni p at most alpha. Changed: the larger-statistic rule chose another covariate than the first tied one in column order. Asymptotic LR refit: the score p was 0, so semtree refitted the children and used a likelihood-ratio p. Failed node fits: node models that are missing, did not converge or are inadmissible; semtree's score path does not check convergence or admissibility, so such nodes are still tested and can split. Redrawn replications: template fits that failed (SimDesign errors; shared by the methods).},
+]                     %% tabularray outer close
+{                     %% tabularray inner open
+colspec={Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]},
+hline{2}={1-14}{solid, black, 0.05em},
+hline{1}={1-14}{solid, black, 0.08em},
+hline{14}={1-14}{solid, black, 0.08em},
+}                     %% tabularray inner close
+Study & Method & Tie at root (percent) & Tie at significant root (percent) & Tie at any node (percent) & Tie at any significant node (percent) & Covariates per root tie & Splits changed by tie-break & Root p at 1/(B+1) (percent) & Asymptotic LR refit at root (percent) & Asymptotic LR refits (nodes) & Failed node fits & Failed node fits that split & Redrawn replications \\
+I & Asymptotic (strucchange) & 0.0 & 0.0 & 0.0 & 0.0 &  & 0 &  & 0.0 & 0 & 4 & 0 & 0 \\
+I & Permutation, quadratic & 0.1 & 0.0 & 0.1 & 0.0 & 2.00 & 0 & 0.3 &  &  & 3 & 0 & 0 \\
+I & Permutation, maximum & 0.1 & 0.0 & 0.1 & 0.0 & 2.00 & 0 & 0.4 &  &  & 5 & 0 & 0 \\
+II & Asymptotic (strucchange) & 0.0 & 0.0 & 0.0 & 0.0 &  & 0 &  & 1.4 & 100 & 49 & 1 & 0 \\
+II & Permutation, quadratic & 0.0 & 0.0 & 0.1 & 0.0 & 2.00 & 1 & 14.8 &  &  & 63 & 3 & 0 \\
+II & Permutation, maximum & 0.1 & 0.0 & 0.1 & 0.0 & 2.00 & 1 & 15.2 &  &  & 41 & 2 & 0 \\
+III & Asymptotic (strucchange) & 0.0 & 0.0 & 0.0 & 0.0 &  & 0 &  & 0.0 & 0 & 0 & 0 & 0 \\
+III & Permutation, quadratic & 0.0 & 0.0 & 0.0 & 0.0 &  & 0 & 29.0 &  &  & 0 & 0 & 0 \\
+III & Permutation, maximum & 0.0 & 0.0 & 0.0 & 0.0 &  & 0 & 39.7 &  &  & 0 & 0 & 0 \\
+IV & Asymptotic (strucchange) & 0.0 & 0.0 & 0.0 & 0.0 &  & 0 &  & 0.0 & 0 & 2 & 0 & 0 \\
+IV & Permutation, quadratic & 0.0 & 0.0 & 0.0 & 0.0 &  & 0 & 18.2 &  &  & 2 & 0 & 0 \\
+IV & Permutation, maximum & 0.0 & 0.0 & 0.0 & 0.0 &  & 0 & 35.7 &  &  & 3 & 0 & 0 \\
+\end{talltblr}
+\end{table}

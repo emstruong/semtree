@@ -57,19 +57,23 @@ replication of a row (all three methods):
 
 A whole replication costs 2.3-2.8x more at B = 9999 than at B = 999, not
 10x: libcoin's cost is dominated by the covariance and the linear
-statistic, not by the number of resamples. Over all 99 rows one replication
-at B = 9999 is about 545 core-seconds (mean 5-6 s per row, max ~22 s).
-That figure included about 1.2-1.6 s per replication of per-tree `gc()`
-calls (the old memory measurement, now only in stage T and excluded from
-`t_total`), so it is conservative. `plan-array.R` uses the per-row
-`common.t_total` of stage T (measured inside the worker) times a 1.25x
-safety factor.
+statistic, not by the number of resamples.
 
-| Replications per condition | core-hours | with 1.5x safety | waves of 192 cores x 3 h |
+**Stage T (2026-12-19, commit 76b02a7, R = 5, B = 9999, 4 workers on 4
+cores)** wrote `results/pilot-timing.csv`: one replication of all 99 rows
+costs **438 core-seconds** (per row: median 3.5 s, mean 4.4 s, max 19.7 s
+in Sim I with 5 continuous noise covariates and N = 1008), and R's peak
+heap (`gc()` max used) is 307-949 MB per worker. The same rows at B = 999
+(stage P) cost 181 core-seconds, a ratio of 2.4. The earlier 545
+core-second figure included the per-tree `gc()` calls and is superseded.
+`plan-array.R` multiplies the per-row seconds by a 1.25x safety factor;
+with 16 cores per task and a 2.25 h target it gives:
+
+| Replications per condition | core-hours (incl. 1.25x) | array tasks of 16 cores | wall |
 |---|---|---|---|
-| 1,000 | ~150 | ~225 | 1 |
-| **2,000 (recommended)** | **~300** | **~450** | **1 (~2.5 h wall plus queueing)** |
-| 10,000 (the paper) | ~1,500 | ~2,250 | ~3 (~8-9 h wall) |
+| 1,000 | 152 | 5 (80 cores) | one wave, <= 2.25 h per task plus queueing |
+| **2,000 (recommended)** | **304** | **9 (144 cores)** | **one wave, <= 2.25 h per task plus queueing** |
+| 10,000 (the paper) | ~1,520 | ~43 | 4 waves of 12 tasks x 16 cores (`%12`), ~9-10 h wall |
 
 At R = 2,000 the Monte Carlo SE of a 5 percent type I error rate is about
 0.49 percentage points, and of a power estimate at most 1.1 points.

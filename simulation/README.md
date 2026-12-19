@@ -38,7 +38,7 @@ git rev-parse --short HEAD > /abs/path/simlib/semtree/GIT_HEAD  # printed by run
 Rscript simulation/check-mg-baseline.R  # MG baseline: LR and df = 6
 Rscript simulation/run-pilot.R smoke    # S0: R = 2, B = 99, a few minutes
 Rscript simulation/run-pilot.R timing   # T: R = 5, B = 9999, writes results/pilot-timing.csv
-Rscript simulation/run-pilot.R pilot    # P: R = 100, B = 999, ~9 core-hours
+Rscript simulation/run-pilot.R pilot    # P: R = 100, B = 999, ~5 core-hours (83 min on 4 cores)
 Rscript simulation/tables.R && Rscript simulation/figures.R
 ```
 
@@ -287,9 +287,134 @@ of Sidak, lavaan instead of OpenMx, current semtree code).
 
 **Pilot caveat.** The pilot (R = 100, B = 999) is for illustrating the
 pipeline, not for conclusions: its type I error band is [0.73, 9.27]
-percent. Run stage P to produce the committed `results/pilot-summary.rds`
-and the tables and figures; the smoke stage writes its outputs under
-`results/` with the prefix `smoke` and is not committed.
+percent, a single power cell has an MCSE of up to 5 percentage points, and
+the cut-point summaries rest on R' = 16-89 replications per cell. The
+smoke stage writes its outputs under `results/` with the prefix `smoke`
+and is not committed.
+
+### Pilot results (stage P)
+
+Run on 2026-12-19 in a 4-core container: semtree 0.11.0 built from commit
+76b02a7 (library and worktree HEAD agree), lavaan 0.7-4, SimDesign,
+R 4.6.2; `nresample = 999`, `replications = 100`, `iseed = 1219L`,
+`plan(multisession, workers = 4)`. All 99 rows x 100 replications
+finished in 83 minutes wall (`SIM_TIME` summed over rows 4,978 s).
+
+**Failures.** No SimDesign errors, so no template was redrawn for
+non-convergence or inadmissibility. 49 warnings, all lavaan
+`post_check` warnings ("covariance matrix of latent variables is not
+positive definite" in group 1 or 2), from the Sim II multigroup baseline
+(the score path never warns); such a baseline is still used, as only a
+non-converged one gives `mg_p = NA`. Node models that failed to converge or
+failed `post.check`: 55 (asymptotic), 68 (quadratic), 49 (maximum) over
+9,900 trees per method, almost all in Sim II (49 / 63 / 41); 1, 3 and 2 of
+them were nevertheless split (`failed_split`, see section 7).
+
+**Simulation I, type I error (percent; paper's score columns maxLM /
+maxLMo / LM).** Mean over the 18 rows: asymptotic 4.9, quadratic 5.1,
+maximum 5.9 (paper 5.2). By noise level:
+
+| Noise | Paper | Asymptotic | Quadratic | Maximum |
+|---|---|---|---|---|
+| continuous | 5.3 | 6.2 | 5.0 | 5.8 |
+| ordinal | 5.4 | 3.2 | 3.3 | 4.8 |
+| dichotomous | 4.8 | 5.3 | 6.8 | 7.2 |
+
+Six of the 54 cell x method rates lie above the pilot band (about 3
+would be expected by chance): N = 1008 with one continuous noise covariate
+(asymptotic 10), N = 504 with one dichotomous noise covariate (11 / 11 /
+12, the same draws for all three methods) and N = 504 with three
+dichotomous noise covariates (quadratic and maximum 10). Paired differences against
+the asymptotic test: quadratic +0.17 pp (MCSE 0.34; n10 = 20, n01 = 17),
+maximum +1.06 pp (MCSE 0.55; 58 vs 39), so the maximum statistic is
+borderline liberal in the pilot; R = 2,000 resolves +1 pp at about 4 MCSE.
+
+**Simulation II, power (percent; informative covariate at any node).**
+Mean over the 36 no-noise cells (paper Table 4):
+
+| Covariate | Paper (score test) | Asymptotic | Quadratic | Maximum |
+|---|---|---|---|---|
+| continuous (maxLM) | 49.4 | 47.3 | 47.5 | 48.2 |
+| ordinal (maxLMo) | 52.1 | 49.3 | 48.7 | 48.9 |
+| dichotomous (LM) | 64.7 | 62.8 | 61.8 | 64.2 |
+| all | 55.4 | 53.1 | 52.6 | 53.8 |
+| MG baseline | 66.0 | 63.6 | | |
+
+The trees fall 2-3 points short of the paper, but so does the
+method-free MG baseline computed on the same data (63.6 vs 66.0), and the
+gap between tree and MG is the paper's (-10.5 vs -10.6 points), so the
+shortfall is a property of the pilot's draws, not of the asymptotic arm.
+With a noise covariate, mean power drops to 43.9 / 43.9 / 44.9 and the
+noise covariate splits in 3.9 / 3.7 / 4.5 percent of trees. Paired
+differences over all 72 cells: quadratic -0.25 pp (MCSE 0.24; n10 = 143,
+n01 = 161), maximum +0.81 pp (MCSE 0.47; 604 vs 546). The two statistics
+trade power by effect type: for a fixed-slope difference maximum has
+53.1 against 46.5 (asymptotic) and 46.4 (quadratic); for random-effects
+differences it has 54.4 against 59.8 and 58.9. This matches the paper's
+contrast between DM/WDM (a maximum-type statistic, strongest for a single
+parameter) and the maxLM family (strongest when several parameters
+differ).
+
+**Simulation II, cut points (no noise; paper Table 5).** Mean RMSE over
+the 12 cells per covariate type:
+
+| Covariate | Paper (maxLM / maxLMo) | Asymptotic | Quadratic | Maximum |
+|---|---|---|---|---|
+| continuous (z units) | 0.420 | 0.479 | 0.481 | 0.434 |
+| ordinal (levels) | 0.822 | 0.895 | 0.820 | 0.748 |
+
+The asymptotic bias reproduces the paper's sign pattern: positive (cut
+too late) for random-effects differences (+0.06 to +0.28), near 0 for the
+fixed slope. With R' as small as 16 the RMSEs are noisy; the maximum
+statistic is lower mainly in the fixed-slope cells.
+
+**Simulation II, ARI (no noise; paper Table 6).** Means: continuous 0.348 /
+0.346 / 0.356 (paper 0.370), ordinal 0.416 / 0.416 / 0.414 (0.442),
+dichotomous 0.627 / 0.618 / 0.643 (0.647). The small shortfall tracks the
+power shortfall.
+
+**Simulations III and IV (percent with a root split; paper Tables 7-8,
+maxLM column).**
+
+| Scenario | Paper | Asymptotic | Quadratic | Maximum |
+|---|---|---|---|---|
+| III focus: measurement model (type I error) | 4.85 | 3 | 2 | 4 |
+| III focus: latent covariance | 99.18 | 98 | 98 | 97 |
+| III no focus | 81.21 | 84 | 81 | 90 |
+| IV cov differs, no constraint | 81.13 | 84 | 81 | 90 |
+| IV cov differs, cov constrained | 5.52 | 3 | 4 | 5 |
+| IV cov differs, f2 measurement constrained | 90.40 | 86 | 86 | 94 |
+| IV loading differs, no constraint | 81.44 | 85 | 81 | 90 |
+| IV loading differs, loading constrained | 22.65 | 22 | 23 | 10 |
+| IV loading differs, f2 measurement constrained | 90.92 | 95 | 89 | 96 |
+
+All asymptotic values are within 2 MCSE of the paper. The maximum
+statistic is more powerful when one parameter differs and every score is
+tested (90 vs 84), and markedly less powerful (10 vs 22) when the loading
+is constrained and the difference has to show up through the remaining
+parameters.
+
+**Runtime (seconds per tree, all 9,900 replications).** Median / mean /
+max: asymptotic 0.24 / 0.47 / 7.5, quadratic 0.29 / 0.55 / 7.8, maximum
+0.29 / 0.54 / 6.5. In Simulation I the asymptotic test is fastest with
+continuous noise (median 0.08 vs 0.90 / 0.85 s, as libcoin builds the
+covariance over all cut points) but slowest with ordinal noise (1.27 vs
+0.15 / 0.15 s, as maxLMo simulates its p-value with 50,000 draws). The
+paper reports 0.2 s for all score tests (OpenMx, 2020 hardware).
+
+**Permutation p floor, ties and the asymptotic LR refit.** The raw root
+p equalled 1/(B + 1) (libcoin/coin returned 0, section 3) in 12.8 percent
+(quadratic) and 14.5 percent (maximum) of trees: 0.3-0.4 percent in
+Sim I, 15 in Sim II, 29-40 in Sim III and 18-36 in Sim IV. Ties at equal
+permutation p were rare: at the root in 3 (quadratic) and 6 (maximum) of
+9,900 trees, at any node in 8 and 7, and the larger-statistic rule
+changed the selected covariate once per permutation method. The
+asymptotic LR refit (score p == 0) ran at the root in 100 trees (1
+percent), all with the ordinal covariate in Sim II (93 of them at
+N = 1008): maxLMo's simulated p underflows to 0 for strong effects, and
+the LR refit then ranks the candidates, which is valid for an ordered
+covariate; it never fired for a dichotomous covariate, as section 5(b)
+predicts; see Table 10.
 
 ## 9. Reproducibility and HPC
 
@@ -301,14 +426,17 @@ and the tables and figures; the smoke stage writes its outputs under
 - The HPC run uses `runArraySimulation(parallel = TRUE)`, whose results
   depend on `--cpus-per-task`; never change it between submission and
   resubmission (see `hpc/README.md`).
-- Measured cost: about 545 core-seconds per replication of all 99 rows at
-  B = 9999, a peak of about 1.0 GB per R worker. R = 2,000 needs ~300
-  core-hours (~450 with a 1.5x margin), one wave of 192 cores x 3 h. This
-  estimate included the per-tree `gc()` calls of the old memory
-  measurement (about 1.2-1.6 s per replication) and is conservative; peak
-  memory is now measured once per replication and only in stage T
-  (`fixed_objects$measure_memory`), with the `gc()` time left out of
-  `t_total`.
+- Measured cost (stage T, R = 5, B = 9999, 4 workers on 4 cores,
+  commit 76b02a7): **438 core-seconds** per replication of all 99 rows
+  (per row median 3.5 s, max 19.7 s), against 181 core-seconds at B = 999
+  in stage P (ratio 2.4, not 10). R's peak heap is 307-949 MB per worker
+  (`gc()` max used; resident memory is about 0.2 GB more). `plan-array.R`
+  (1.25x safety, 16 cores per task, 2.25 h target) gives for the full run
+  at B = 9999: **R = 1,000: 152 core-hours in 5 array tasks; R = 2,000:
+  304 core-hours in 9 tasks**; both run as one wave on 192 cores, about
+  2.25 h per task plus queueing. R = 10,000 (the paper's) needs ~1,520
+  core-hours, about 43 tasks, 4 waves at `%12`. `--mem-per-cpu=3G`
+  leaves a margin of about 2x over the measured peak.
 - `pilot-timing.csv` (stage T) takes the seconds per replication from
   `common.t_total`, measured inside the worker, not from wall time x
   workers / R, which overstated the cost 2-4x in the smoke run;

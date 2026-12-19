@@ -1,0 +1,208 @@
+<!-- preamble start -->
+<!DOCTYPE html> 
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>tinytable_z4avp94bj2gvz5hct6j1</title>
+    
+  </head>
+  <body>
+<!-- preamble end -->
+
+    <script src="https://cdn.jsdelivr.net/gh/vincentarelbundock/tinytable@main/inst/tinytable.js"></script>
+
+    <script>
+      // Create table-specific functions using external factory
+      const tableFns_z4avp94bj2gvz5hct6j1 = TinyTable.createTableFunctions("tinytable_z4avp94bj2gvz5hct6j1");
+      // tinytable span after
+      window.addEventListener('load', function () {
+          var cellsToStyle = [
+            // tinytable style arrays after
+          { positions: [ { i: '18', j: 1 }, { i: '18', j: 2 }, { i: '18', j: 3 }, { i: '18', j: 4 }, { i: '18', j: 5 }, { i: '18', j: 6 } ], css_id: 'tinytable_css_rl0m12cz7r7cp4bmwzto',}, 
+          { positions: [ { i: '0', j: 1 }, { i: '0', j: 2 }, { i: '0', j: 3 }, { i: '0', j: 4 }, { i: '0', j: 5 }, { i: '0', j: 6 } ], css_id: 'tinytable_css_r0tbj9asnvyv9xkahbk3',}, 
+          ];
+
+          // Loop over the arrays to style the cells
+          cellsToStyle.forEach(function (group) {
+              group.positions.forEach(function (cell) {
+                  tableFns_z4avp94bj2gvz5hct6j1.styleCell(cell.i, cell.j, group.css_id);
+              });
+          });
+      });
+    </script>
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/vincentarelbundock/tinytable@main/inst/tinytable.css">
+    <style>
+    /* tinytable css entries after */
+    #tinytable_z4avp94bj2gvz5hct6j1 td.tinytable_css_rl0m12cz7r7cp4bmwzto, #tinytable_z4avp94bj2gvz5hct6j1 th.tinytable_css_rl0m12cz7r7cp4bmwzto {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 0; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.08em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.1em; --line-type-bottom: solid; --line-type-left: solid; --line-type-right: solid; --line-type-top: solid; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%;  }
+    #tinytable_z4avp94bj2gvz5hct6j1 td.tinytable_css_r0tbj9asnvyv9xkahbk3, #tinytable_z4avp94bj2gvz5hct6j1 th.tinytable_css_r0tbj9asnvyv9xkahbk3 {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 1; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.05em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.08em; --line-type-bottom: solid; --line-type-left: solid; --line-type-right: solid; --line-type-top: solid; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%;  }
+    </style>
+    <div class="container">
+      <table class="tinytable" id="tinytable_z4avp94bj2gvz5hct6j1" style="width: auto; margin-left: auto; margin-right: auto;" data-quarto-disable-processing='true'>
+        <caption>Simulation I: median runtime of one semtree() call in seconds [interquartile range].</caption>
+        <thead>
+              <tr>
+                <th scope="col" data-row="0" data-col="1">noise_level</th>
+                <th scope="col" data-row="0" data-col="2">n_noise</th>
+                <th scope="col" data-row="0" data-col="3">N</th>
+                <th scope="col" data-row="0" data-col="4">Asymptotic (strucchange)</th>
+                <th scope="col" data-row="0" data-col="5">Permutation, quadratic</th>
+                <th scope="col" data-row="0" data-col="6">Permutation, maximum</th>
+              </tr>
+        </thead>
+        
+        <tbody>
+                <tr>
+                  <td data-row="1" data-col="1">continuous</td>
+                  <td data-row="1" data-col="2">1</td>
+                  <td data-row="1" data-col="3">504</td>
+                  <td data-row="1" data-col="4">0.07 [0.01]</td>
+                  <td data-row="1" data-col="5">0.24 [0.02]</td>
+                  <td data-row="1" data-col="6">0.22 [0.08]</td>
+                </tr>
+                <tr>
+                  <td data-row="2" data-col="1">continuous</td>
+                  <td data-row="2" data-col="2">1</td>
+                  <td data-row="2" data-col="3">1008</td>
+                  <td data-row="2" data-col="4">0.07 [0.00]</td>
+                  <td data-row="2" data-col="5">0.91 [0.04]</td>
+                  <td data-row="2" data-col="6">0.88 [0.03]</td>
+                </tr>
+                <tr>
+                  <td data-row="3" data-col="1">continuous</td>
+                  <td data-row="3" data-col="2">3</td>
+                  <td data-row="3" data-col="3">504</td>
+                  <td data-row="3" data-col="4">0.08 [0.00]</td>
+                  <td data-row="3" data-col="5">0.58 [0.02]</td>
+                  <td data-row="3" data-col="6">0.53 [0.03]</td>
+                </tr>
+                <tr>
+                  <td data-row="4" data-col="1">continuous</td>
+                  <td data-row="4" data-col="2">3</td>
+                  <td data-row="4" data-col="3">1008</td>
+                  <td data-row="4" data-col="4">0.08 [0.01]</td>
+                  <td data-row="4" data-col="5">2.50 [0.78]</td>
+                  <td data-row="4" data-col="6">2.41 [0.72]</td>
+                </tr>
+                <tr>
+                  <td data-row="5" data-col="1">continuous</td>
+                  <td data-row="5" data-col="2">5</td>
+                  <td data-row="5" data-col="3">504</td>
+                  <td data-row="5" data-col="4">0.08 [0.00]</td>
+                  <td data-row="5" data-col="5">0.89 [0.05]</td>
+                  <td data-row="5" data-col="6">0.82 [0.05]</td>
+                </tr>
+                <tr>
+                  <td data-row="6" data-col="1">continuous</td>
+                  <td data-row="6" data-col="2">5</td>
+                  <td data-row="6" data-col="3">1008</td>
+                  <td data-row="6" data-col="4">0.08 [0.01]</td>
+                  <td data-row="6" data-col="5">4.17 [0.66]</td>
+                  <td data-row="6" data-col="6">4.01 [0.44]</td>
+                </tr>
+                <tr>
+                  <td data-row="7" data-col="1">ordinal</td>
+                  <td data-row="7" data-col="2">1</td>
+                  <td data-row="7" data-col="3">504</td>
+                  <td data-row="7" data-col="4">0.47 [0.06]</td>
+                  <td data-row="7" data-col="5">0.09 [0.01]</td>
+                  <td data-row="7" data-col="6">0.09 [0.01]</td>
+                </tr>
+                <tr>
+                  <td data-row="8" data-col="1">ordinal</td>
+                  <td data-row="8" data-col="2">1</td>
+                  <td data-row="8" data-col="3">1008</td>
+                  <td data-row="8" data-col="4">0.47 [0.04]</td>
+                  <td data-row="8" data-col="5">0.11 [0.01]</td>
+                  <td data-row="8" data-col="6">0.11 [0.01]</td>
+                </tr>
+                <tr>
+                  <td data-row="9" data-col="1">ordinal</td>
+                  <td data-row="9" data-col="2">3</td>
+                  <td data-row="9" data-col="3">504</td>
+                  <td data-row="9" data-col="4">1.27 [0.20]</td>
+                  <td data-row="9" data-col="5">0.13 [0.01]</td>
+                  <td data-row="9" data-col="6">0.13 [0.01]</td>
+                </tr>
+                <tr>
+                  <td data-row="10" data-col="1">ordinal</td>
+                  <td data-row="10" data-col="2">3</td>
+                  <td data-row="10" data-col="3">1008</td>
+                  <td data-row="10" data-col="4">1.28 [0.26]</td>
+                  <td data-row="10" data-col="5">0.19 [0.01]</td>
+                  <td data-row="10" data-col="6">0.18 [0.01]</td>
+                </tr>
+                <tr>
+                  <td data-row="11" data-col="1">ordinal</td>
+                  <td data-row="11" data-col="2">5</td>
+                  <td data-row="11" data-col="3">504</td>
+                  <td data-row="11" data-col="4">2.21 [0.24]</td>
+                  <td data-row="11" data-col="5">0.17 [0.01]</td>
+                  <td data-row="11" data-col="6">0.17 [0.01]</td>
+                </tr>
+                <tr>
+                  <td data-row="12" data-col="1">ordinal</td>
+                  <td data-row="12" data-col="2">5</td>
+                  <td data-row="12" data-col="3">1008</td>
+                  <td data-row="12" data-col="4">2.21 [0.18]</td>
+                  <td data-row="12" data-col="5">0.26 [0.02]</td>
+                  <td data-row="12" data-col="6">0.26 [0.01]</td>
+                </tr>
+                <tr>
+                  <td data-row="13" data-col="1">dichotomous</td>
+                  <td data-row="13" data-col="2">1</td>
+                  <td data-row="13" data-col="3">504</td>
+                  <td data-row="13" data-col="4">0.07 [0.01]</td>
+                  <td data-row="13" data-col="5">0.09 [0.01]</td>
+                  <td data-row="13" data-col="6">0.09 [0.01]</td>
+                </tr>
+                <tr>
+                  <td data-row="14" data-col="1">dichotomous</td>
+                  <td data-row="14" data-col="2">1</td>
+                  <td data-row="14" data-col="3">1008</td>
+                  <td data-row="14" data-col="4">0.08 [0.01]</td>
+                  <td data-row="14" data-col="5">0.11 [0.02]</td>
+                  <td data-row="14" data-col="6">0.11 [0.01]</td>
+                </tr>
+                <tr>
+                  <td data-row="15" data-col="1">dichotomous</td>
+                  <td data-row="15" data-col="2">3</td>
+                  <td data-row="15" data-col="3">504</td>
+                  <td data-row="15" data-col="4">0.08 [0.01]</td>
+                  <td data-row="15" data-col="5">0.14 [0.02]</td>
+                  <td data-row="15" data-col="6">0.14 [0.02]</td>
+                </tr>
+                <tr>
+                  <td data-row="16" data-col="1">dichotomous</td>
+                  <td data-row="16" data-col="2">3</td>
+                  <td data-row="16" data-col="3">1008</td>
+                  <td data-row="16" data-col="4">0.08 [0.01]</td>
+                  <td data-row="16" data-col="5">0.18 [0.02]</td>
+                  <td data-row="16" data-col="6">0.18 [0.02]</td>
+                </tr>
+                <tr>
+                  <td data-row="17" data-col="1">dichotomous</td>
+                  <td data-row="17" data-col="2">5</td>
+                  <td data-row="17" data-col="3">504</td>
+                  <td data-row="17" data-col="4">0.08 [0.01]</td>
+                  <td data-row="17" data-col="5">0.18 [0.02]</td>
+                  <td data-row="17" data-col="6">0.18 [0.01]</td>
+                </tr>
+                <tr>
+                  <td data-row="18" data-col="1">dichotomous</td>
+                  <td data-row="18" data-col="2">5</td>
+                  <td data-row="18" data-col="3">1008</td>
+                  <td data-row="18" data-col="4">0.09 [0.01]</td>
+                  <td data-row="18" data-col="5">0.26 [0.02]</td>
+                  <td data-row="18" data-col="6">0.26 [0.02]</td>
+                </tr>
+        </tbody>
+      </table>
+    </div>
+    <!-- postamble start -->
+  </body>
+
+</html>
+<!-- postamble end -->
+<!-- hack to avoid NA insertion in last line -->
