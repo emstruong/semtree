@@ -1,0 +1,75 @@
+# Running the simulation as a SLURM job array (fir or similar)
+
+| File | Run where | What it does |
+|---|---|---|
+| `plan-array.R` | login node, once | reads the per-row timing of stage T (`simulation/results/pilot-timing.csv`), splits slow rows and packs cheap ones into ~2.25 h tasks of 16 cores; writes `array-plan.rds`, prints the `--array` range |
+| `sim-array.slurm` | `sbatch` | one 3 h task: loads R, one BLAS thread per worker, runs `run-array.R` |
+| `run-array.R` | inside each task | `SimDesign::runArraySimulation()` on this task's rows, B = 9999, `max_time = "02:40:00"` |
+| `collect.R` | login node, at the end | `SimCheck()`, then `SimCollect(summarise = Summarise)` (re-summarises the stored replications) into `simulation/results/sim-results.rds` |
+
+Steps (from the repository root):
+
+1. `R CMD INSTALL -l /abs/path/semtree-sim-lib .`, the same ABSOLUTE path as
+   `R_LIBS_USER` in `sim-array.slurm` (relative paths break the workers).
+2. Pick `iseed` once (`SimDesign::genSeeds()`) and paste it into
+   `run-array.R`. Never change it afterwards.
+3. Measure the time per row (stage T, B = 9999, 5 replications), which
+   writes `simulation/results/pilot-timing.csv`:
+   `Rscript simulation/run-pilot.R timing`.
+4. `Rscript simulation/hpc/plan-array.R`, `mkdir -p logs`, then the printed
+   `sbatch --array=1-<n>%12 simulation/hpc/sim-array.slurm`.
+5. `Rscript simulation/hpc/collect.R`; resubmit only the array IDs that
+   `SimCheck()` reports as incomplete. The output directory
+   (`$SCRATCH/semtree_sim/`, including `$SCRATCH` itself) must not contain a `-`: `SimCheck()` takes
+   the file name stem as everything before the first `-` of the path. A
+   warning that package versions differ between files is benign when the
+   same semtree build was installed throughout. `collect.R` keeps the
+   stored replications of all chunks as `attr(results, "replications")`
+   (used by the runtime figure).
+
+## Reproducibility rule
+
+`runArraySimulation()` refuses `parallel = "future"`. With `parallel = TRUE`
+it uses `parLapply()` with `clusterSetRNGStream()` per worker: every chunk
+gets its own L'Ecuyer-CMRG stream from `iseed` and its row of
+`array-plan.rds`, but **within a chunk the results depend on the number of
+workers**. They are deterministic for a given `--cpus-per-task` and change
+with it. So never change `--cpus-per-task`, `array-plan.rds` or `iseed`
+between the first submission and a resubmission. The alternative is
+1-core tasks with `parallel = FALSE` in `run-array.R`, which removes the
+dependence entirely (and needs a larger `--array` throttle). The pilot
+(`run-pilot.R`, `parallel = "future"`) is worker-invariant.
+
+## Time
+
+Measured in a 4-core container, one process with 4 jobs concurrent, per
+replication of a row (all three methods):
+
+| Cell | B = 999 (asy / quad / max) | B = 9999 (asy / quad / max) | Peak RSS |
+|---|---|---|---|
+| Sim I continuous, 5 noise, N = 1008 (3 nodes) | 0.4 / 7.0 / 4.3 s | 0.3 / 19.4 / 7.1 s | 0.50 GB (B = 999), 0.88 GB (B = 9999) |
+| Sim III | 0.3 / 2.1 / 1.3 s | 0.4 / 5.9 / 3.9 s | 0.80 GB (B = 9999) |
+
+A whole replication costs 2.3-2.8x more at B = 9999 than at B = 999, not
+10x: libcoin's cost is dominated by the covariance and the linear
+statistic, not by the number of resamples. Over all 99 rows one replication
+at B = 9999 is about 545 core-seconds (mean 5-6 s per row, max ~22 s).
+
+| Replications per condition | core-hours | with 1.5x safety | waves of 192 cores x 3 h |
+|---|---|---|---|
+| 1,000 | ~150 | ~225 | 1 |
+| **2,000 (recommended)** | **~300** | **~450** | **1 (~2.5 h wall plus queueing)** |
+| 10,000 (the paper) | ~1,500 | ~2,250 | ~3 (~8-9 h wall) |
+
+At R = 2,000 the Monte Carlo SE of a 5 percent type I error rate is about
+0.49 percentage points, and of a power estimate at most 1.1 points.
+
+## Memory
+
+Peak resident memory is about 1.0 GB per R worker (N <= 1008, B = 9999).
+libcoin stores the covariance of the linear statistic over all cut points,
+(N q)^2 / 2 doubles, plus N q B permuted statistics, so memory grows
+quadratically with N for continuous covariates: re-measure before adding
+conditions with N > 1008. `--mem-per-cpu=3G` is under fir's per-core share
+(~3.9 GB), so it costs nothing extra in billing and leaves a margin for the
+deeper, uneven trees of Simulation II.

@@ -1,0 +1,8 @@
+# SimDesign's per-replication temp files and full results stay local;
+# only the small pilot outputs, tables and figures are committed
+results/*
+!results/pilot-summary.rds
+!results/pilot-timing.csv
+!results/tables/
+!results/figures/
+hpc/array-plan.rds
