@@ -14,6 +14,7 @@ replications_total <- 2000 # per condition; MCSE 0.49 pp at 5 percent
 cores_per_task <- 16 # must match --cpus-per-task in sim-array.slurm
 target_hours <- 2.25 # work per task; leaves margin under the 3 h walltime
 speed_factor <- 1 # >1 if the cluster cores are faster than the pilot's
+safety_factor <- 1.25 # margin on the measured time per replication
 # Seconds per replication on one core, per Design row, written by stage T
 # of simulation/run-pilot.R (B = 9999, so no scaling is needed). A timing
 # file from a B = 999 run underestimates B = 9999 (the whole replication
@@ -24,7 +25,7 @@ resample_factor <- if (all(timing$nresample == 9999)) 1 else 2.5
 # ------------------------------------------------------------------------------
 
 stopifnot(nrow(timing) == nrow(Design), !anyNA(timing$sec_per_rep))
-sec_per_rep <- timing$sec_per_rep * resample_factor
+sec_per_rep <- timing$sec_per_rep * resample_factor * safety_factor
 
 core_seconds_per_task <- target_hours * 3600 * cores_per_task
 # 1. Split rows that would not fit into one task into equal chunks.

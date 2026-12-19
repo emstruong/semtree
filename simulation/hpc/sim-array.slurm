@@ -21,8 +21,11 @@ export OMP_NUM_THREADS=1
 export OPENBLAS_NUM_THREADS=1
 export MKL_NUM_THREADS=1
 # FILL IN: ABSOLUTE path of the library with this semtree branch installed
-# (R CMD INSTALL -l <library> .); a relative path breaks the workers
-export R_LIBS_USER="$HOME/R/semtree-sim-lib"
+# (R CMD INSTALL -l <library> .); a relative path breaks the workers.
+# R_LIBS, not R_LIBS_USER: R_LIBS is searched BEFORE the user library, which
+# keeps SimDesign, lavaan, mclust and mvtnorm visible; setting R_LIBS_USER
+# would replace the user library and every task would fail on library().
+export R_LIBS="$HOME/R/semtree-sim-lib"
 
 cd "$SLURM_SUBMIT_DIR"                 # submit from the repository root
 Rscript simulation/hpc/run-array.R

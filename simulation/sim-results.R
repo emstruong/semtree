@@ -3,7 +3,8 @@
 # "common.<outcome>"; these helpers turn the wide columns into one row per
 # condition (or replication) and method, with the common columns repeated.
 
-sim_methods <- c("asymptotic", "quadratic", "maximum")
+# sim_methods and mean_or_na() come from sim-functions.R
+source("simulation/sim-functions.R")
 
 method_labels <- c(
   asymptotic = "Asymptotic (strucchange)",
@@ -105,10 +106,6 @@ with_se <- function(estimate, se, digits) {
       ")"
     )
   )
-}
-
-mean_or_na <- function(x) {
-  if (all(is.na(x))) NA_real_ else mean(x, na.rm = TRUE)
 }
 
 # character design columns as factors in Design order, so that facets and

@@ -271,6 +271,13 @@ with_truth <- function(dat, group, cut, informative, noise_type = NA) {
 # One named numeric vector per replication: "<method>.<outcome>" for each
 # tree, "common.<outcome>" for what does not depend on the method.
 Analyse <- function(condition, dat, fixed_objects) {
+  # peak memory is measured only when asked (stage T): each full gc() costs
+  # about 0.25 s in a loaded worker; its time is left out of t_total
+  measure_memory <- isTRUE(fixed_objects$measure_memory)
+  gc_seconds <- 0
+  if (measure_memory) {
+    gc_seconds <- system.time(gc(reset = TRUE))[["elapsed"]]
+  }
   truth <- attr(dat, "truth")
   template <- fit_template(condition, dat)
   constraints <- tree_constraints(condition)
@@ -281,12 +288,15 @@ Analyse <- function(condition, dat, fixed_objects) {
     }) |>
     unlist()
   mg_p <- multigroup_baseline(condition, dat, truth, template)
+  t_total <- proc.time()[["elapsed"]] - attr(dat, "started") - gc_seconds
   common <- c(
+    replication = condition$REPLICATION, # include_replication_index = TRUE
     noise_type = noise_type_code(truth$noise_type),
     cut = truth$cut,
     mg_p = mg_p,
     mg_power = mg_p < 0.05,
-    t_total = proc.time()[["elapsed"]] - attr(dat, "started")
+    t_total = t_total,
+    mem_mb = if (measure_memory) sum(gc()[, 6]) else NA_real_
   )
   c(trees, stats::setNames(common, paste0("common.", names(common))))
 }
@@ -403,9 +413,9 @@ globally_invariant <- function(condition) {
 
 # semtree prints progress and the tie notice with cat(); keep the log clean.
 # Ties are recorded from the tree itself (node$result$score.ties).
-# Runtime is elapsed time; memory is R's peak (Mb) during the call.
+# Runtime is elapsed time. semtree refits the root model in every tree
+# (refit = TRUE, its default), which is deterministic, so pairing holds.
 grow_tree <- function(template, dat, control, constraints) {
-  invisible(gc(reset = TRUE))
   start <- proc.time()[["elapsed"]]
   utils::capture.output(
     tree <- semtree::semtree(
@@ -416,7 +426,6 @@ grow_tree <- function(template, dat, control, constraints) {
     )
   )
   attr(tree, "seconds") <- proc.time()[["elapsed"]] - start
-  attr(tree, "mem_mb") <- sum(gc()[, 6])
   tree
 }
 
@@ -446,17 +455,30 @@ tree_outcomes <- function(tree, dat, truth, condition, control) {
     p_root_raw = root$p_raw,
     stat_root = root$statistic,
     p_root_floor = if (permutation) p_at_floor(root$p_raw, control) else NA,
-    asy_p0_root = if (permutation) NA else isTRUE(root$p_raw == 0),
+    # asymptotic p == 0: ScoreSplit refitted the two children and replaced
+    # the score p by a likelihood-ratio p (so p_root_raw is that LR p)
+    asy_lr_root = if (permutation) NA else root$lr_refit,
+    asy_lr_nodes = if (permutation) NA else sum(nodes$lr_refit),
     n_nodes = nrow(nodes),
     depth = max(nodes$depth),
     ties_root = root$n_ties,
+    # a tie at a significant root: Bonferroni p <= alpha (raw p <= alpha/k)
+    ties_root_sig = root$n_ties > 0 && isTRUE(root$p <= control$alpha),
     ties_nodes = sum(nodes$n_ties > 0),
-    ties_decisive = sum(splits$n_ties > 0),
+    ties_nodes_sig = sum(
+      nodes$n_ties > 0 & nodes$p <= control$alpha,
+      na.rm = TRUE
+    ),
+    # splits where the larger-statistic rule chose another covariate than
+    # the first tied one in column order
+    ties_changed = sum(splits$tie_changed),
     failed_nodes = sum(!nodes$converged),
+    # semtree's score path does not check convergence or admissibility of
+    # a node model: such a node is still tested and can split
+    failed_split = sum(!nodes$converged & nodes$split),
     cut_error = cut_error(tree, dat, truth, condition),
     ari = group_recovery(tree, dat, truth, condition),
-    seconds = attr(tree, "seconds"),
-    mem_mb = attr(tree, "mem_mb")
+    seconds = attr(tree, "seconds")
   )
 }
 
@@ -476,6 +498,11 @@ tree_nodes <- function(node, depth = 0) {
     p_raw = node_value(node$p.uncorrected, node_value(node$p, NA_real_)),
     cutpoint = node_value(as.character(result$split.max), NA_character_),
     n_ties = NROW(result$score.ties),
+    tie_changed = NROW(result$score.ties) > 0 &&
+      !result$score.ties$selected[1],
+    # set only when the p == 0 likelihood-ratio refit ran for a covariate
+    # that was the best one when it was tested (normally the winner)
+    lr_refit = isTRUE(is.finite(result$LL.ratio.max[1])),
     converged = node_converged(node),
     term_reason = node_value(node$term.reason, NA_character_)
   )
@@ -495,8 +522,9 @@ node_value <- function(value, missing) {
 }
 
 # FALSE when a node model failed to run, did not converge, or is
-# inadmissible. semtree stops splitting such a node; the simulation keeps
-# these stops (no fallback) and counts them.
+# inadmissible. semtree stops only at a node whose model failed to run; a
+# non-converged or inadmissible node model is still score-tested and can
+# split (no checks on the score path). The simulation counts these nodes.
 node_converged <- function(node) {
   if (is.null(node$model)) {
     return(FALSE)
@@ -558,7 +586,12 @@ multigroup_baseline <- function(condition, dat, truth, template) {
   }
   loglik <- function(fit) lavaan::fitMeasures(fit, "logl") |> unname()
   lr <- 2 * (loglik(fit_mg) - loglik(template))
-  df <- length(lavaan::coef(fit_mg)) - length(lavaan::coef(template))
+  # npar, not length(coef()): coef() repeats the equality-labelled `e` once
+  # per occasion (9 entries for 6 parameters), which would give df = 9
+  df <- list(fit_mg, template) |>
+    vapply(\(fit) lavaan::fitMeasures(fit, "npar"), numeric(1)) |>
+    diff() |>
+    abs()
   stats::pchisq(lr, df = df, lower.tail = FALSE)
 }
 
@@ -583,7 +616,8 @@ Summarise <- function(condition, results, fixed_objects) {
   common <- c(
     mg_power = rate(results$common.mg_power),
     mg_power_se = rate_se(results$common.mg_power),
-    t_total_mean = mean(results$common.t_total)
+    t_total_mean = mean(results$common.t_total),
+    mem_mb_max = max_or_na(results$common.mem_mb)
   )
   c(per_method, stats::setNames(common, paste0("common.", names(common))))
 }
@@ -619,14 +653,17 @@ summarise_method <- function(results, method) {
     seconds_median = stats::median(column("seconds")),
     seconds_mean = mean(column("seconds")),
     seconds_iqr = stats::IQR(column("seconds")),
-    mem_mb_max = max(column("mem_mb")),
     ties_root = rate(tied),
+    ties_root_sig = rate(column("ties_root_sig")),
     ties_any = rate(column("ties_nodes") > 0),
+    ties_any_sig = rate(column("ties_nodes_sig") > 0),
     ties_root_size = mean_or_na(column("ties_root")[tied]),
-    ties_decisive = sum(column("ties_decisive")),
+    ties_changed = sum(column("ties_changed")),
     p_floor = rate(column("p_root_floor")),
-    asy_p0 = rate(column("asy_p0_root")),
+    asy_lr = rate(column("asy_lr_root")),
+    asy_lr_nodes = sum(column("asy_lr_nodes")),
     failed_nodes = sum(column("failed_nodes")),
+    failed_split = sum(column("failed_split")),
     n_nodes = mean(column("n_nodes")),
     depth = mean(column("depth"))
   ) |>
@@ -645,6 +682,10 @@ rate_se <- function(x) {
 
 mean_or_na <- function(x) {
   if (all(is.na(x))) NA_real_ else mean(x, na.rm = TRUE)
+}
+
+max_or_na <- function(x) {
+  if (all(is.na(x))) NA_real_ else max(x, na.rm = TRUE)
 }
 
 # permutation minus asymptotic, in percentage points, with the MCSE of the

@@ -31,11 +31,20 @@ settings <- stage_settings[[stage]]
 stopifnot(!is.null(settings))
 
 # The SimDesign workers load semtree from `lib`, where this branch is
-# installed with `R CMD INSTALL -l <lib> .` (no load_all). R_LIBS must be
-# set before the workers start, and must be absolute.
+# installed with `R CMD INSTALL -l <lib> .` (no load_all), followed by
+#   git rev-parse --short HEAD > <lib>/semtree/GIT_HEAD
+# R_LIBS must be set before the workers start, and must be absolute.
 Sys.setenv(R_LIBS = lib, OMP_NUM_THREADS = 1, OPENBLAS_NUM_THREADS = 1)
 .libPaths(c(lib, .libPaths()))
 semtree_installed <- utils::packageDescription("semtree", lib.loc = lib)
+# the commit the library was built from, not the worktree's HEAD, so a
+# stale library shows up here
+git_head_file <- file.path(lib, "semtree", "GIT_HEAD")
+library_commit <- if (file.exists(git_head_file)) {
+  readLines(git_head_file, n = 1)
+} else {
+  "unknown (no GIT_HEAD file in the library)"
+}
 cat(
   "semtree",
   semtree_installed$Version,
@@ -43,7 +52,9 @@ cat(
   lib,
   "| built",
   semtree_installed$Built,
-  "| branch HEAD",
+  "| library commit",
+  library_commit,
+  "| worktree HEAD",
   system2("git", c("rev-parse", "--short", "HEAD"), stdout = TRUE),
   "\n"
 )
@@ -65,7 +76,11 @@ results <- runSimulation(
   generate = Generate,
   analyse = Analyse,
   summarise = Summarise,
-  fixed_objects = list(nresample = settings$nresample),
+  # peak memory only in stage T: the full gc() calls cost ~0.5 s each
+  fixed_objects = list(
+    nresample = settings$nresample,
+    measure_memory = stage == "timing"
+  ),
   packages = c("semtree", "lavaan", "mclust", "mvtnorm"),
   parallel = "future",
   seed = genSeeds(Design, iseed = settings$iseed),
@@ -84,19 +99,17 @@ saveRDS(
 )
 
 # Seconds per replication on ONE core for every Design row, read by
-# simulation/hpc/plan-array.R: wall time x workers / replications
-# (conservative, as it includes the parallel overhead), and R's peak memory
-# per tree. Stage T measures B = 9999 directly, so no extrapolation is needed.
+# simulation/hpc/plan-array.R: the mean replication time measured inside
+# the worker (common.t_total, under 4-way contention, without the gc() of
+# the memory measurement), and R's peak memory per replication. Wall time x
+# workers / replications would overstate it 2-4x (idle workers in the last
+# round, per-row overhead). Stage T measures B = 9999 directly.
 if (stage == "timing") {
-  peak <- as.data.frame(results)[endsWith(names(results), ".mem_mb_max")] |>
-    apply(1, max)
   data.frame(
     row = seq_len(nrow(Design)),
-    sec_per_rep = as.numeric(results$SIM_TIME) *
-      workers /
-      results$REPLICATIONS,
+    sec_per_rep = results$common.t_total_mean,
     nresample = settings$nresample,
-    mem_mb = peak
+    mem_mb = results$common.mem_mb_max
   ) |>
     utils::write.csv(file.path(out_dir, "pilot-timing.csv"), row.names = FALSE)
 }

@@ -79,8 +79,10 @@ make_figures <- function(raw, out_dir) {
         group = interaction(method, noise)
       )
     ) +
-      geom_line() +
-      geom_point() +
+      # dodged and translucent, so coinciding methods (and MG, drawn last)
+      # stay visible
+      geom_line(position = position_dodge(width = 80), alpha = 0.8) +
+      geom_point(position = position_dodge(width = 80), alpha = 0.8) +
       facet_grid(
         covariate_level + effect ~ cut_location,
         labeller = labeller(cut_location = label_both)

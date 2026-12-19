@@ -10,7 +10,12 @@
 Steps (from the repository root):
 
 1. `R CMD INSTALL -l /abs/path/semtree-sim-lib .`, the same ABSOLUTE path as
-   `R_LIBS_USER` in `sim-array.slurm` (relative paths break the workers).
+   `R_LIBS` in `sim-array.slurm` (relative paths break the workers). Use
+   `R_LIBS`, not `R_LIBS_USER`: the latter replaces the user library where
+   SimDesign, lavaan, mclust and mvtnorm are installed, and every task then
+   fails. Then record the commit:
+   `git rev-parse --short HEAD > /abs/path/semtree-sim-lib/semtree/GIT_HEAD`.
+   R 4.4 or later is needed (base `%||%`).
 2. Pick `iseed` once (`SimDesign::genSeeds()`) and paste it into
    `run-array.R`. Never change it afterwards.
 3. Measure the time per row (stage T, B = 9999, 5 replications), which
@@ -54,6 +59,11 @@ A whole replication costs 2.3-2.8x more at B = 9999 than at B = 999, not
 10x: libcoin's cost is dominated by the covariance and the linear
 statistic, not by the number of resamples. Over all 99 rows one replication
 at B = 9999 is about 545 core-seconds (mean 5-6 s per row, max ~22 s).
+That figure included about 1.2-1.6 s per replication of per-tree `gc()`
+calls (the old memory measurement, now only in stage T and excluded from
+`t_total`), so it is conservative. `plan-array.R` uses the per-row
+`common.t_total` of stage T (measured inside the worker) times a 1.25x
+safety factor.
 
 | Replications per condition | core-hours | with 1.5x safety | waves of 192 cores x 3 h |
 |---|---|---|---|

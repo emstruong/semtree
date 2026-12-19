@@ -201,53 +201,73 @@ make_tables <- function(raw, out_dir) {
       "study",
       "method",
       "ties_root",
+      "ties_root_sig",
       "ties_any",
+      "ties_any_sig",
       "ties_root_size",
-      "ties_decisive",
+      "ties_changed",
       "p_floor",
-      "asy_p0",
+      "asy_lr",
+      "asy_lr_nodes",
       "failed_nodes",
+      "failed_split",
       "errors"
     )] |>
       stats::setNames(c(
         "Study",
         "Method",
         "Tie at root (percent)",
+        "Tie at significant root (percent)",
         "Tie at any node (percent)",
+        "Tie at any significant node (percent)",
         "Covariates per root tie",
-        "Splits decided by tie-break",
+        "Splits changed by tie-break",
         "Root p at 1/(B+1) (percent)",
-        "Asymptotic root p = 0 (percent)",
+        "Asymptotic LR refit at root (percent)",
+        "Asymptotic LR refits (nodes)",
         "Failed node fits",
+        "Failed node fits that split",
         "Redrawn replications"
       )) |>
       tt(
         caption = paste0(
           "Diagnostics per study and method, pooled over conditions. Ties: ",
           "covariates tied at the best permutation p, broken by the larger ",
-          "statistic. Failed node fits: node models that are missing, did not ",
-          "converge or are inadmissible (kept as stops). Redrawn replications: ",
-          "template fits that failed (SimDesign errors; shared by the methods)."
+          "statistic; significant: Bonferroni p at most alpha. Changed: the ",
+          "larger-statistic rule chose another covariate than the first tied ",
+          "one in column order. Asymptotic LR refit: the score p was 0, so ",
+          "semtree refitted the children and used a likelihood-ratio p. ",
+          "Failed node fits: node models that are missing, did not converge ",
+          "or are inadmissible; semtree's score path does not check ",
+          "convergence or admissibility, so such nodes are still tested and ",
+          "can split. Redrawn replications: template fits that failed ",
+          "(SimDesign errors; shared by the methods)."
         )
       ) |>
       save_both(out_dir, "table9-diagnostics")
   }
 
-  # ---- Table 10: asymptotic p = 0 by cell, Simulation II ---------------------
+  # ---- Table 10: asymptotic LR refits by cell, Simulation II -----------------
   sub <- long[long$study == "II" & long$method == "asymptotic", ]
   if (nrow(sub) > 0) {
     sub <- sub[order_rows(sub[sim2_rows]), ]
-    sub$asy_p0 <- formatC(sub$asy_p0, format = "f", digits = 1)
-    sub[c(sim2_rows, "asy_p0")] |>
-      stats::setNames(c(sim2_rows, "Root p = 0 (percent)")) |>
+    sub$asy_lr <- formatC(sub$asy_lr, format = "f", digits = 1)
+    sub[c(sim2_rows, "asy_lr", "asy_lr_nodes")] |>
+      stats::setNames(c(
+        sim2_rows,
+        "Root LR refit (percent)",
+        "LR refits (nodes)"
+      )) |>
       tt(
         caption = paste0(
-          "Simulation II, asymptotic test: replications whose raw root p is ",
-          "0 in percent, where semtree's likelihood-ratio tie-break decides ",
-          "the split covariate (it drops unordered binary factors)."
+          "Simulation II, asymptotic test: replications whose root score p ",
+          "was 0, in percent, and the number of nodes where this happened. ",
+          "semtree then refits the two children at the chosen cut and ",
+          "replaces the score p by a likelihood-ratio p (df = all ",
+          "parameters); the LR also decides between covariates with p = 0."
         )
       ) |>
-      save_both(out_dir, "table10-asymptotic-p0")
+      save_both(out_dir, "table10-asymptotic-lr")
   }
 
   # ---- Table 11: SimDesign errors and warnings -------------------------------
@@ -314,18 +334,27 @@ pool_diagnostics <- function(cells) {
     study = cells$study[1],
     method = method_labels[[as.character(cells$method[1])]],
     ties_root = percent(cells$ties_root),
+    ties_root_sig = percent(cells$ties_root_sig),
     ties_any = percent(cells$ties_any),
+    ties_any_sig = percent(cells$ties_any_sig),
     ties_root_size = if (is.na(size)) {
       ""
     } else {
       formatC(size, format = "f", digits = 2)
     },
-    ties_decisive = sum(cells$ties_decisive),
+    ties_changed = sum(cells$ties_changed),
     p_floor = percent(cells$p_floor),
-    asy_p0 = percent(cells$asy_p0),
+    asy_lr = percent(cells$asy_lr),
+    asy_lr_nodes = sum_or_blank(cells$asy_lr_nodes),
     failed_nodes = sum(cells$failed_nodes),
+    failed_split = sum(cells$failed_split),
     errors = sum(cells$errors %||% 0, na.rm = TRUE)
   )
+}
+
+# NA (an outcome only the asymptotic test has) stays blank in Table 9
+sum_or_blank <- function(x) {
+  if (all(is.na(x))) "" else format(sum(x, na.rm = TRUE))
 }
 
 # "N = 504, n_noise = 1, ..." from the non-missing design columns
@@ -358,7 +387,10 @@ group_methods <- function(table, n_rows, n_columns) {
   group_tt(table, j = spans)
 }
 
+# escape = TRUE escapes LaTeX (e.g. "_" in design names, warning texts) and
+# HTML special characters in headers, cells and the caption
 save_both <- function(table, dir, name) {
+  table <- format_tt(table, escape = TRUE)
   save_tt(table, file.path(dir, paste0(name, ".html")), overwrite = TRUE)
   save_tt(table, file.path(dir, paste0(name, ".tex")), overwrite = TRUE)
   invisible(table)

@@ -21,6 +21,7 @@ The paper's likelihood-ratio methods (naive, fair, maxLR) are not rerun.
 | `sim-design.R` | `Design`: 99 rows (Sim I 18, Sim II 72, Sim III 3, Sim IV 6) |
 | `sim-functions.R` | `tree_controls()`, `Generate()`, `Analyse()`, `Summarise()` and their helpers, top-down |
 | `run-pilot.R` | stages S0 (smoke), T (timing) and P (pilot) in this container; `nresample` and `replications` are the first two settings |
+| `check-mg-baseline.R` | checks that the MG baseline's LR equals the separate-group LR, with df = 6 |
 | `sim-results.R` | reshapes SimDesign output to one row per condition (or replication) and method |
 | `tables.R`, `figures.R` | tinytable (HTML + LaTeX) and ggplot2 (PDF + PNG) into `results/tables/` and `results/figures/` |
 | `hpc/` | SLURM job array for the full run (see `hpc/README.md`) |
@@ -29,8 +30,12 @@ Run everything from the repository root, with the branch installed into a
 library the SimDesign workers see (no `load_all()`; the path must be
 absolute and is set at the top of `run-pilot.R`):
 
+R 4.4 or later is needed (base `%||%`).
+
 ```sh
 R CMD INSTALL -l /abs/path/simlib .
+git rev-parse --short HEAD > /abs/path/simlib/semtree/GIT_HEAD  # printed by run-pilot.R
+Rscript simulation/check-mg-baseline.R  # MG baseline: LR and df = 6
 Rscript simulation/run-pilot.R smoke    # S0: R = 2, B = 99, a few minutes
 Rscript simulation/run-pilot.R timing   # T: R = 5, B = 9999, writes results/pilot-timing.csv
 Rscript simulation/run-pilot.R pilot    # P: R = 100, B = 999, ~9 core-hours
@@ -93,10 +98,13 @@ Common settings: `method = "score"`, `bonferroni = TRUE`, `alpha = 0.05`,
   the paper says 0.640. FLAG: the two disagree.
 - Group sizes in III/IV are random (`sum(z <= 0)`), as in the authors' code,
   not exactly 250.
-- The CFA data are not centred (the paper centred them). The means are 0 by
-  construction and fixed at 0 in the model; centring gives identical scores
-  and estimates (max difference 1e-13), and leaving the data untransformed
-  follows the rule that semtree never standardizes or transforms data.
+- The CFA data are not centred (the paper centred them). The population
+  means are 0 and the model fixes the means at 0, so the ML covariance
+  matrix is S + x̄x̄' instead of S: estimates and scores differ from the
+  centred analysis by O(1/n) (on one Simulation III draw with N = 500, at
+  most 7.8e-4 in the estimates and 0.22 in a case-wise score). The effect
+  on the rates is negligible, and leaving the data untransformed follows
+  the rule that semtree never standardizes or transforms data.
 - Bonferroni is p x k (current semtree); the paper's semtree version used
   Sidak, 1 - (1 - p)^k, which differs by less than 0.1 percentage points at
   5 percent.
@@ -137,9 +145,12 @@ resample reaches the observed statistic. semtree replaces exactly p == 0 by
 `# TODO` to remove the override once Hothorn's coin/libcoin no longer
 return 0.
 
-- The override is not monotone in b: b = 0 gives 1/(B + 1), which is larger
-  than 1/B for b = 1. It only matters for which of two very strong
-  covariates wins.
+- The p-value stays increasing in b (b = 0 gives 1/(B + 1), which is
+  smaller than 1/B for b = 1), but the grid is uneven at the bottom: the
+  first step is 1/B - 1/(B + 1) = 1/(B (B + 1)) instead of 1/B. It only
+  matters for which of two very strong covariates wins. (The project spec
+  stated this the wrong way round; the code comment in
+  `monte_carlo_p_value()` is correct.)
 - b/B is slightly liberal under Bonferroni: with B = 999 and k = 3,
   b <= 16 rejects at 5 percent versus b <= 15 for (b + 1)/(B + 1), about
   +0.1 percentage points. Negligible at B = 9999.
@@ -161,9 +172,13 @@ several covariates are strong. Pitfalls of this rule:
 - floor ties depend on B: they get rarer as B grows.
 
 Per replication the simulation records the number of tied covariates at
-the root (`ties_root`), the nodes with ties (`ties_nodes`) and the split
-nodes where the tie-break chose the split variable (`ties_decisive`);
-Table 9 reports tie rates, decisive ties and mean tie size. semtree prints
+the root (`ties_root`) and the nodes with ties (`ties_nodes`), each also
+restricted to nodes whose best Bonferroni p is at most alpha (raw p at most
+alpha/k; `ties_root_sig`, `ties_nodes_sig`), because ties at large p are
+common and uninformative. `ties_changed` counts the splits where the
+larger-statistic rule chose another covariate than the first tied one in
+column order, i.e. where the rule changed the outcome. Table 9 reports
+these rates and counts and the mean tie size. semtree prints
 a notice at nodes with ties that can split; it is printed with `cat()` and
 is not an R warning, so SimDesign does not count it (the simulation reads
 the ties from the tree instead).
@@ -178,14 +193,25 @@ From `reports/` on the development branch:
   factor. Recoding a discrete covariate as numeric would bias the
   asymptotic arm.
 - (b) *score-tiebreak-unordered-factor*: when an asymptotic p is 0,
-  ScoreSplit's likelihood-ratio tie-break compares covariates with `<=` and
-  drops unordered binary factors. This can affect Sim II dichotomous cells
-  (the informative covariate or the noise) when the LM p underflows; Table
-  10 reports the percentage of asymptotic root p == 0 per cell
-  (`asy_p0_root`). maxLMo's p is simulated (nrep = 50000) and can also be 0,
-  so the tie-break can fire for ordinal covariates too; it works there
-  because ordered comparisons are valid. This bug is fixed only on the
-  permutation path (user decision).
+  ScoreSplit refits the two children at the chosen cut and replaces the
+  score p by a likelihood-ratio p, `pchisq(LR, df = number of parameters)`
+  (all parameters, even under focus), which then also decides between
+  covariates. That refit compares covariate values with `<=` and drops
+  unordered binary factors. Because the score p is overwritten before it is
+  stored, the stored p is almost never 0; the simulation detects the refit
+  from `node$result$LL.ratio.max`, which is finite only when the refit ran
+  for a covariate that was the best one when it was tested (normally the
+  winner): `asy_lr_root` (root) and `asy_lr_nodes` (all nodes), Tables 9
+  and 10. When it fires, `p_root_raw` of the asymptotic arm is that naive LR
+  p at the chosen cut, not a score p. maxLMo's p is simulated
+  (nrep = 50000) and is often 0 in strong ordinal cells (13 percent of root
+  nodes in a check of Sim II random effects, N = 1008, cut 1/2, ordinal,
+  with noise), and maxLM's p is 0 for strong metric covariates too
+  (`strucchange::supLM(0.15)$computePval(100, 6)` is exactly 0); for these
+  ordered covariates the refit is valid. For the dichotomous LM test (a
+  chi-square p) underflow to 0 needs a statistic above about 1400, so the
+  unordered-factor bug cannot fire in these designs. The bug is fixed only
+  on the permutation path (user decision).
 - (c) *libcoin-memory*: libcoin's memory is quadratic in N q, about 1 GB at
   N <= 1008; fine here, but relevant for larger N.
 - (d) *mxscores-df*: OpenMx only; not applicable (lavaan).
@@ -212,11 +238,24 @@ A template that does not converge or is inadmissible (lavaan's
 `post.check`) is an error: SimDesign redraws the replication and counts it
 (`ERRORS`, Tables 9 and 11). Pairing is preserved, because all three
 methods share the redrawn data. A root without a test result is also an
-error. Node-level failures deeper in a tree are kept as stops, as semtree
-does (convergence and admissibility checks stay on), and counted per tree
-(`failed_nodes`). A future structural-after-measurement (SAM) fallback for
-failed node fits could be compared against these counts. A non-converged
-multigroup baseline gives `mg_p = NA`.
+error.
+
+Deeper in a tree, semtree's score path stops at a node only when the node
+model fails to run (a run error or no model). It does **not** check
+convergence or admissibility of the node model (`checkModel()` and
+`hasConverged()` are used only on the naive/fair likelihood-ratio paths,
+in `prune()` and in `plot()`), so a non-converged or inadmissible node
+model is still score-tested and can split. The simulation counts such
+nodes per tree (`failed_nodes`: missing, non-converged or inadmissible
+node models) and those that split anyway (`failed_split`), without
+changing semtree's behaviour. A future structural-after-measurement (SAM)
+fallback for failed node fits could be compared against these counts.
+
+semtree also refits the root model in every tree (`refit = TRUE`, its
+default), so the template is not literally the root model; the refit is
+deterministic, so pairing is unaffected, and a failed root refit would be
+counted in `failed_nodes`. A non-converged multigroup baseline gives
+`mg_p = NA`.
 
 ## 8. Results
 
@@ -233,8 +272,8 @@ MCSEs (`results/tables/`):
 | 6 | Sim II adjusted Rand index |
 | 7 | Sim III focus parameters |
 | 8 | Sim IV global constraints |
-| 9 | ties, p at the 1/(B + 1) floor, asymptotic p = 0, failed node fits, redraws |
-| 10 | Sim II asymptotic root p = 0 by cell |
+| 9 | ties (all and significant), splits changed by the tie-break, p at the 1/(B + 1) floor, asymptotic LR refits, failed node fits (and those that split), redraws |
+| 10 | Sim II asymptotic LR refits (score p = 0) by cell |
 | 11 | SimDesign errors and warnings, if any |
 
 `figures.R` draws the type I error with the nominal band, power against N
@@ -264,7 +303,16 @@ and the tables and figures; the smoke stage writes its outputs under
   resubmission (see `hpc/README.md`).
 - Measured cost: about 545 core-seconds per replication of all 99 rows at
   B = 9999, a peak of about 1.0 GB per R worker. R = 2,000 needs ~300
-  core-hours (~450 with a 1.5x margin), one wave of 192 cores x 3 h.
+  core-hours (~450 with a 1.5x margin), one wave of 192 cores x 3 h. This
+  estimate included the per-tree `gc()` calls of the old memory
+  measurement (about 1.2-1.6 s per replication) and is conservative; peak
+  memory is now measured once per replication and only in stage T
+  (`fixed_objects$measure_memory`), with the `gc()` time left out of
+  `t_total`.
+- `pilot-timing.csv` (stage T) takes the seconds per replication from
+  `common.t_total`, measured inside the worker, not from wall time x
+  workers / R, which overstated the cost 2-4x in the smoke run;
+  `plan-array.R` adds a 1.25x safety factor.
 - To switch the pilot to the full settings, edit `nresample` (9999) and
   `replications` (2000) at the top of `run-pilot.R`; for the cluster use
   `hpc/` instead.
@@ -272,4 +320,6 @@ and the tables and figures; the smoke stage writes its outputs under
   future workers start; the workers load semtree from the same library as
   the master (the absolute `lib` in `run-pilot.R`), so this is benign.
 - `control = list(allow_na = TRUE, include_replication_index = TRUE)`:
-  `cut_error`, `ari` and `mg_p` are NA by design in some studies.
+  `cut_error`, `ari` and `mg_p` are NA by design in some studies. The
+  stored `REPLICATION` column of `SimResults()` stays 0 in SimDesign 2.29;
+  the replication index is stored as `common.replication`.
