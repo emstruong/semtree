@@ -7,14 +7,40 @@ vcov_semtree.default <- function(x, ...) {
 }
 
 vcov_semtree.lavaan <- function(x, ...) {
-  if (x@Model@eq.constraints) {
-    K <- eval(parse(text = "lavaan:::lav_constraints_R2K(x@Model)"))
-    res <- solve(t(K) %*% lavaan::lavInspect(x, what = "information.expected") %*% K *
-      nobs(x))
-  } else {
-    res <- x@vcov$vcov
+  K <- lavaan_constraint_reduction(x)
+  if (is.null(K)) {
+    return(x@vcov$vcov)
   }
-  res
+  info <- lavaan::lavInspect(x, what = "information.expected")
+  n <- lavaan::lavInspect(x, what = "ntotal")
+  solve(t(K) %*% info %*% K * n)
+}
+
+# Matrix K that maps the free parameters onto the unconstrained ones under
+# equality constraints (labels shared by several parameters); NULL without
+# constraints. lavaan stores K differently with ceq.simple = TRUE.
+lavaan_constraint_reduction <- function(x) {
+  if (x@Model@eq.constraints) {
+    return(lavaan_r2k()(x@Model))
+  }
+  if (
+    methods::.hasSlot(x@Model, "ceq.simple.only") &&
+      isTRUE(x@Model@ceq.simple.only)
+  ) {
+    return(x@Model@ceq.simple.K)
+  }
+  NULL
+}
+
+# lavaan's internal constraint-reduction function: lav_con_r2k() since
+# lavaan 0.7, lav_constraints_R2K() before
+lavaan_r2k <- function() {
+  name <- if (exists("lav_con_r2k", envir = asNamespace("lavaan"))) {
+    "lav_con_r2k"
+  } else {
+    "lav_constraints_R2K"
+  }
+  utils::getFromNamespace(name, "lavaan")
 }
 
 vcov_semtree.ctsemFit <- function(x, ...) {

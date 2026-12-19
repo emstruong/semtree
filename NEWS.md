@@ -16,6 +16,13 @@
   different scales; see `?semtree_control`), with a message at nodes that can split, and the ties
   are stored in `node$result$score.ties`.
 
+## Bug fixes
+
+- Score tests on lavaan models with equality constraints (shared labels) failed
+  under lavaan 0.7, which renamed an internal function, so `semtree()` silently
+  returned a root-only tree; `vcov_semtree()` now supports both lavaan versions
+  and `ceq.simple = TRUE`.
+
 # semtree 0.10.0 (2026)
 
 ## Breaking changes and changed defaults
