@@ -2,6 +2,7 @@
 # only the small pilot outputs, tables and figures are committed
 results/*
 !results/pilot-summary.rds
+!results/pilot-all-summary.rds
 !results/pilot-timing.csv
 !results/tables/
 !results/figures/

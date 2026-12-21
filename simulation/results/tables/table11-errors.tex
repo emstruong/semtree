@@ -1,0 +1,55 @@
+\begin{table}
+\centering
+\begin{talltblr}[         %% tabularray outer open
+caption={SimDesign errors per condition (counts); errors are replications that were redrawn. Simulation V grows its trees with alpha = 1 (forced split), so semtree's warning about permutation ties at a node that can split fires for every tie there: these warnings are expected and harmless (ties are counted from the trees, Table 9).},
+]                     %% tabularray outer close
+{                     %% tabularray inner open
+colspec={Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]},
+hline{2}={1-13}{solid, black, 0.05em},
+hline{1}={1-13}{solid, black, 0.08em},
+hline{41}={1-13}{solid, black, 0.08em},
+}                     %% tabularray inner close
+study & N & n\_noise & noise\_level & effect & cut\_location & covariate\_level & noise & focus & difference & constraint & mu & ERROR:  Error in stop\_if\_inadmissible(fit) : 
+  template model has an inadmissible solution
+ \\
+II & 96 &  &  & random\_effects & 1/6 & continuous & FALSE &  &  &  &  & 2 \\
+II & 96 &  &  & random\_effects & 1/3 & ordinal & FALSE &  &  &  &  & 1 \\
+II & 96 &  &  & random\_effects & 1/6 & ordinal & FALSE &  &  &  &  & 3 \\
+II & 96 &  &  & fixed\_slope & 1/2 & dichotomous & FALSE &  &  &  &  & 1 \\
+II & 96 &  &  & random\_effects & 1/2 & dichotomous & FALSE &  &  &  &  & 1 \\
+II & 96 &  &  & fixed\_slope & 1/3 & dichotomous & FALSE &  &  &  &  & 1 \\
+II & 96 &  &  & random\_effects & 1/3 & dichotomous & FALSE &  &  &  &  & 2 \\
+II & 96 &  &  & fixed\_slope & 1/6 & dichotomous & FALSE &  &  &  &  & 1 \\
+II & 96 &  &  & random\_effects & 1/6 & dichotomous & FALSE &  &  &  &  & 4 \\
+II & 96 &  &  & fixed\_slope & 1/2 & continuous & TRUE &  &  &  &  & 1 \\
+II & 96 &  &  & random\_effects & 1/2 & continuous & TRUE &  &  &  &  & 1 \\
+II & 96 &  &  & fixed\_slope & 1/3 & continuous & TRUE &  &  &  &  & 1 \\
+II & 96 &  &  & random\_effects & 1/3 & continuous & TRUE &  &  &  &  & 2 \\
+II & 96 &  &  & fixed\_slope & 1/6 & continuous & TRUE &  &  &  &  & 1 \\
+II & 96 &  &  & random\_effects & 1/6 & continuous & TRUE &  &  &  &  & 3 \\
+II & 96 &  &  & fixed\_slope & 1/2 & ordinal & TRUE &  &  &  &  & 1 \\
+II & 96 &  &  & random\_effects & 1/2 & ordinal & TRUE &  &  &  &  & 1 \\
+II & 96 &  &  & fixed\_slope & 1/3 & ordinal & TRUE &  &  &  &  & 1 \\
+II & 96 &  &  & random\_effects & 1/3 & ordinal & TRUE &  &  &  &  & 2 \\
+II & 96 &  &  & fixed\_slope & 1/6 & ordinal & TRUE &  &  &  &  & 1 \\
+II & 96 &  &  & random\_effects & 1/6 & ordinal & TRUE &  &  &  &  & 3 \\
+II & 96 &  &  & fixed\_slope & 1/2 & dichotomous & TRUE &  &  &  &  & 1 \\
+II & 96 &  &  & random\_effects & 1/2 & dichotomous & TRUE &  &  &  &  & 1 \\
+II & 96 &  &  & fixed\_slope & 1/3 & dichotomous & TRUE &  &  &  &  & 2 \\
+II & 96 &  &  & random\_effects & 1/3 & dichotomous & TRUE &  &  &  &  & 3 \\
+II & 96 &  &  & fixed\_slope & 1/6 & dichotomous & TRUE &  &  &  &  & 2 \\
+II & 96 &  &  & random\_effects & 1/6 & dichotomous & TRUE &  &  &  &  & 4 \\
+V & 100 &  &  &  &  &  &  &  &  &  & 0 & 143 \\
+V & 100 &  &  &  &  &  &  &  &  &  & 0.1 & 16 \\
+V & 100 &  &  &  &  &  &  &  &  &  & 0.2 & 16 \\
+V & 100 &  &  &  &  &  &  &  &  &  & 0.3 & 14 \\
+V & 100 &  &  &  &  &  &  &  &  &  & 0.4 & 11 \\
+V & 100 &  &  &  &  &  &  &  &  &  & 0.5 & 8 \\
+V & 100 &  &  &  &  &  &  &  &  &  & 0.6 & 7 \\
+V & 100 &  &  &  &  &  &  &  &  &  & 0.7 & 3 \\
+V & 100 &  &  &  &  &  &  &  &  &  & 0.8 & 3 \\
+V & 100 &  &  &  &  &  &  &  &  &  & 0.9 & 3 \\
+V & 100 &  &  &  &  &  &  &  &  &  & 1 & 3 \\
+V & 100 &  &  &  &  &  &  &  &  &  & 1.25 & 1 \\
+\end{talltblr}
+\end{table}

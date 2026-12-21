@@ -1,0 +1,562 @@
+<!-- preamble start -->
+<!DOCTYPE html> 
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>tinytable_2rhncxd3r2je4hoa3ysv</title>
+    
+  </head>
+  <body>
+<!-- preamble end -->
+
+    <script src="https://cdn.jsdelivr.net/gh/vincentarelbundock/tinytable@main/inst/tinytable.js"></script>
+
+    <script>
+      // Create table-specific functions using external factory
+      const tableFns_2rhncxd3r2je4hoa3ysv = TinyTable.createTableFunctions("tinytable_2rhncxd3r2je4hoa3ysv");
+      // tinytable span after
+      window.addEventListener('load', function () {
+          var cellsToStyle = [
+            // tinytable style arrays after
+          { positions: [ { i: '45', j: 1 }, { i: '45', j: 2 }, { i: '45', j: 3 }, { i: '45', j: 4 }, { i: '45', j: 5 }, { i: '45', j: 6 }, { i: '45', j: 7 }, { i: '45', j: 8 }, { i: '45', j: 9 } ], css_id: 'tinytable_css_1l6fsjb8zea9pdjtpjgo',}, 
+          { positions: [ { i: '0', j: 1 }, { i: '0', j: 2 }, { i: '0', j: 3 }, { i: '0', j: 4 }, { i: '0', j: 5 }, { i: '0', j: 6 }, { i: '0', j: 7 }, { i: '0', j: 8 }, { i: '0', j: 9 } ], css_id: 'tinytable_css_u4rwx3dqv9hcsqe6jzs4',}, 
+          ];
+
+          // Loop over the arrays to style the cells
+          cellsToStyle.forEach(function (group) {
+              group.positions.forEach(function (cell) {
+                  tableFns_2rhncxd3r2je4hoa3ysv.styleCell(cell.i, cell.j, group.css_id);
+              });
+          });
+      });
+    </script>
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/vincentarelbundock/tinytable@main/inst/tinytable.css">
+    <style>
+    /* tinytable css entries after */
+    #tinytable_2rhncxd3r2je4hoa3ysv td.tinytable_css_1l6fsjb8zea9pdjtpjgo, #tinytable_2rhncxd3r2je4hoa3ysv th.tinytable_css_1l6fsjb8zea9pdjtpjgo {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 0; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.08em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.1em; --line-type-bottom: solid; --line-type-left: solid; --line-type-right: solid; --line-type-top: solid; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%;  }
+    #tinytable_2rhncxd3r2je4hoa3ysv td.tinytable_css_u4rwx3dqv9hcsqe6jzs4, #tinytable_2rhncxd3r2je4hoa3ysv th.tinytable_css_u4rwx3dqv9hcsqe6jzs4 {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 1; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.05em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.08em; --line-type-bottom: solid; --line-type-left: solid; --line-type-right: solid; --line-type-top: solid; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%;  }
+    </style>
+    <div class="container">
+      <table class="tinytable" id="tinytable_2rhncxd3r2je4hoa3ysv" style="width: auto; margin-left: auto; margin-right: auto;" data-quarto-disable-processing='true'>
+        <caption>Simulation V (Hothorn et al. 2006, Figure 4, with the LGCM): the cases with X6 = 1 have the slope mean shifted by mu SDs of the latent slope factor (0.967 mu raw points per year). Power: Bonferroni p of the root at most .05 (Monte Carlo SE); at mu = 0 this is the type I error. P(X6 | root split): the split is on X6, among the replications with a root split (MCSE sqrt(p (1 - p) / root splits)). Forced split on X6: the alpha = 1 tree selects X6. Paired differences in percentage points against the asymptotic test on the same data. Range: Hothorn's mu &lt;= 1, or the extension to 2.</caption>
+        <thead>
+              <tr>
+                <th scope="col" data-row="0" data-col="1">mu</th>
+                <th scope="col" data-row="0" data-col="2">Range</th>
+                <th scope="col" data-row="0" data-col="3">Method</th>
+                <th scope="col" data-row="0" data-col="4">R</th>
+                <th scope="col" data-row="0" data-col="5">Power (percent)</th>
+                <th scope="col" data-row="0" data-col="6">P(X6 | root split) (percent)</th>
+                <th scope="col" data-row="0" data-col="7">Root splits</th>
+                <th scope="col" data-row="0" data-col="8">Forced split on X6 (percent)</th>
+                <th scope="col" data-row="0" data-col="9">Power, permutation minus asymptotic; n10/n01</th>
+              </tr>
+        </thead>
+        
+        <tbody>
+                <tr>
+                  <td data-row="1" data-col="1">0.00</td>
+                  <td data-row="1" data-col="2">Hothorn</td>
+                  <td data-row="1" data-col="3">Asymptotic (strucchange)</td>
+                  <td data-row="1" data-col="4">5000</td>
+                  <td data-row="1" data-col="5">5.2 (0.3)</td>
+                  <td data-row="1" data-col="6">13.5 (2.1)</td>
+                  <td data-row="1" data-col="7">259</td>
+                  <td data-row="1" data-col="8">19.6 (0.6)</td>
+                  <td data-row="1" data-col="9"></td>
+                </tr>
+                <tr>
+                  <td data-row="2" data-col="1">0.00</td>
+                  <td data-row="2" data-col="2">Hothorn</td>
+                  <td data-row="2" data-col="3">Permutation, quadratic</td>
+                  <td data-row="2" data-col="4">5000</td>
+                  <td data-row="2" data-col="5">5.5 (0.3)</td>
+                  <td data-row="2" data-col="6">17.2 (2.3)</td>
+                  <td data-row="2" data-col="7">273</td>
+                  <td data-row="2" data-col="8">16.0 (0.5)</td>
+                  <td data-row="2" data-col="9">0.3 (0.3); 148/134</td>
+                </tr>
+                <tr>
+                  <td data-row="3" data-col="1">0.00</td>
+                  <td data-row="3" data-col="2">Hothorn</td>
+                  <td data-row="3" data-col="3">Permutation, maximum</td>
+                  <td data-row="3" data-col="4">5000</td>
+                  <td data-row="3" data-col="5">5.8 (0.3)</td>
+                  <td data-row="3" data-col="6">18.0 (2.3)</td>
+                  <td data-row="3" data-col="7">289</td>
+                  <td data-row="3" data-col="8">16.3 (0.5)</td>
+                  <td data-row="3" data-col="9">0.6 (0.4); 203/173</td>
+                </tr>
+                <tr>
+                  <td data-row="4" data-col="1">0.10</td>
+                  <td data-row="4" data-col="2">Hothorn</td>
+                  <td data-row="4" data-col="3">Asymptotic (strucchange)</td>
+                  <td data-row="4" data-col="4">500</td>
+                  <td data-row="4" data-col="5">6.4 (1.1)</td>
+                  <td data-row="4" data-col="6">9.4 (5.2)</td>
+                  <td data-row="4" data-col="7">32</td>
+                  <td data-row="4" data-col="8">19.6 (1.8)</td>
+                  <td data-row="4" data-col="9"></td>
+                </tr>
+                <tr>
+                  <td data-row="5" data-col="1">0.10</td>
+                  <td data-row="5" data-col="2">Hothorn</td>
+                  <td data-row="5" data-col="3">Permutation, quadratic</td>
+                  <td data-row="5" data-col="4">500</td>
+                  <td data-row="5" data-col="5">7.0 (1.1)</td>
+                  <td data-row="5" data-col="6">11.4 (5.4)</td>
+                  <td data-row="5" data-col="7">35</td>
+                  <td data-row="5" data-col="8">13.4 (1.5)</td>
+                  <td data-row="5" data-col="9">0.6 (1.1); 16/13</td>
+                </tr>
+                <tr>
+                  <td data-row="6" data-col="1">0.10</td>
+                  <td data-row="6" data-col="2">Hothorn</td>
+                  <td data-row="6" data-col="3">Permutation, maximum</td>
+                  <td data-row="6" data-col="4">500</td>
+                  <td data-row="6" data-col="5">5.2 (1.0)</td>
+                  <td data-row="6" data-col="6">19.2 (7.7)</td>
+                  <td data-row="6" data-col="7">26</td>
+                  <td data-row="6" data-col="8">16.0 (1.6)</td>
+                  <td data-row="6" data-col="9">-1.2 (1.3); 18/24</td>
+                </tr>
+                <tr>
+                  <td data-row="7" data-col="1">0.20</td>
+                  <td data-row="7" data-col="2">Hothorn</td>
+                  <td data-row="7" data-col="3">Asymptotic (strucchange)</td>
+                  <td data-row="7" data-col="4">500</td>
+                  <td data-row="7" data-col="5">7.4 (1.2)</td>
+                  <td data-row="7" data-col="6">18.9 (6.4)</td>
+                  <td data-row="7" data-col="7">37</td>
+                  <td data-row="7" data-col="8">24.4 (1.9)</td>
+                  <td data-row="7" data-col="9"></td>
+                </tr>
+                <tr>
+                  <td data-row="8" data-col="1">0.20</td>
+                  <td data-row="8" data-col="2">Hothorn</td>
+                  <td data-row="8" data-col="3">Permutation, quadratic</td>
+                  <td data-row="8" data-col="4">500</td>
+                  <td data-row="8" data-col="5">7.2 (1.2)</td>
+                  <td data-row="8" data-col="6">19.4 (6.6)</td>
+                  <td data-row="8" data-col="7">36</td>
+                  <td data-row="8" data-col="8">18.4 (1.7)</td>
+                  <td data-row="8" data-col="9">-0.2 (1.1); 14/15</td>
+                </tr>
+                <tr>
+                  <td data-row="9" data-col="1">0.20</td>
+                  <td data-row="9" data-col="2">Hothorn</td>
+                  <td data-row="9" data-col="3">Permutation, maximum</td>
+                  <td data-row="9" data-col="4">500</td>
+                  <td data-row="9" data-col="5">5.4 (1.0)</td>
+                  <td data-row="9" data-col="6">29.6 (8.8)</td>
+                  <td data-row="9" data-col="7">27</td>
+                  <td data-row="9" data-col="8">19.8 (1.8)</td>
+                  <td data-row="9" data-col="9">-2.0 (1.3); 17/27</td>
+                </tr>
+                <tr>
+                  <td data-row="10" data-col="1">0.30</td>
+                  <td data-row="10" data-col="2">Hothorn</td>
+                  <td data-row="10" data-col="3">Asymptotic (strucchange)</td>
+                  <td data-row="10" data-col="4">500</td>
+                  <td data-row="10" data-col="5">7.4 (1.2)</td>
+                  <td data-row="10" data-col="6">21.6 (6.8)</td>
+                  <td data-row="10" data-col="7">37</td>
+                  <td data-row="10" data-col="8">29.8 (2.0)</td>
+                  <td data-row="10" data-col="9"></td>
+                </tr>
+                <tr>
+                  <td data-row="11" data-col="1">0.30</td>
+                  <td data-row="11" data-col="2">Hothorn</td>
+                  <td data-row="11" data-col="3">Permutation, quadratic</td>
+                  <td data-row="11" data-col="4">500</td>
+                  <td data-row="11" data-col="5">7.6 (1.2)</td>
+                  <td data-row="11" data-col="6">23.7 (6.9)</td>
+                  <td data-row="11" data-col="7">38</td>
+                  <td data-row="11" data-col="8">25.2 (1.9)</td>
+                  <td data-row="11" data-col="9">0.2 (1.2); 17/16</td>
+                </tr>
+                <tr>
+                  <td data-row="12" data-col="1">0.30</td>
+                  <td data-row="12" data-col="2">Hothorn</td>
+                  <td data-row="12" data-col="3">Permutation, maximum</td>
+                  <td data-row="12" data-col="4">500</td>
+                  <td data-row="12" data-col="5">6.6 (1.1)</td>
+                  <td data-row="12" data-col="6">45.5 (8.7)</td>
+                  <td data-row="12" data-col="7">33</td>
+                  <td data-row="12" data-col="8">26.8 (2.0)</td>
+                  <td data-row="12" data-col="9">-0.8 (1.3); 20/24</td>
+                </tr>
+                <tr>
+                  <td data-row="13" data-col="1">0.40</td>
+                  <td data-row="13" data-col="2">Hothorn</td>
+                  <td data-row="13" data-col="3">Asymptotic (strucchange)</td>
+                  <td data-row="13" data-col="4">500</td>
+                  <td data-row="13" data-col="5">8.6 (1.3)</td>
+                  <td data-row="13" data-col="6">32.6 (7.1)</td>
+                  <td data-row="13" data-col="7">43</td>
+                  <td data-row="13" data-col="8">37.2 (2.2)</td>
+                  <td data-row="13" data-col="9"></td>
+                </tr>
+                <tr>
+                  <td data-row="14" data-col="1">0.40</td>
+                  <td data-row="14" data-col="2">Hothorn</td>
+                  <td data-row="14" data-col="3">Permutation, quadratic</td>
+                  <td data-row="14" data-col="4">500</td>
+                  <td data-row="14" data-col="5">9.6 (1.3)</td>
+                  <td data-row="14" data-col="6">43.8 (7.2)</td>
+                  <td data-row="14" data-col="7">48</td>
+                  <td data-row="14" data-col="8">34.0 (2.1)</td>
+                  <td data-row="14" data-col="9">1.0 (1.2); 21/16</td>
+                </tr>
+                <tr>
+                  <td data-row="15" data-col="1">0.40</td>
+                  <td data-row="15" data-col="2">Hothorn</td>
+                  <td data-row="15" data-col="3">Permutation, maximum</td>
+                  <td data-row="15" data-col="4">500</td>
+                  <td data-row="15" data-col="5">9.4 (1.3)</td>
+                  <td data-row="15" data-col="6">59.6 (7.2)</td>
+                  <td data-row="15" data-col="7">47</td>
+                  <td data-row="15" data-col="8">35.6 (2.1)</td>
+                  <td data-row="15" data-col="9">0.8 (1.5); 29/25</td>
+                </tr>
+                <tr>
+                  <td data-row="16" data-col="1">0.50</td>
+                  <td data-row="16" data-col="2">Hothorn</td>
+                  <td data-row="16" data-col="3">Asymptotic (strucchange)</td>
+                  <td data-row="16" data-col="4">500</td>
+                  <td data-row="16" data-col="5">11.2 (1.4)</td>
+                  <td data-row="16" data-col="6">50.0 (6.7)</td>
+                  <td data-row="16" data-col="7">56</td>
+                  <td data-row="16" data-col="8">44.4 (2.2)</td>
+                  <td data-row="16" data-col="9"></td>
+                </tr>
+                <tr>
+                  <td data-row="17" data-col="1">0.50</td>
+                  <td data-row="17" data-col="2">Hothorn</td>
+                  <td data-row="17" data-col="3">Permutation, quadratic</td>
+                  <td data-row="17" data-col="4">500</td>
+                  <td data-row="17" data-col="5">12.4 (1.5)</td>
+                  <td data-row="17" data-col="6">58.1 (6.3)</td>
+                  <td data-row="17" data-col="7">62</td>
+                  <td data-row="17" data-col="8">43.2 (2.2)</td>
+                  <td data-row="17" data-col="9">1.2 (1.3); 23/17</td>
+                </tr>
+                <tr>
+                  <td data-row="18" data-col="1">0.50</td>
+                  <td data-row="18" data-col="2">Hothorn</td>
+                  <td data-row="18" data-col="3">Permutation, maximum</td>
+                  <td data-row="18" data-col="4">500</td>
+                  <td data-row="18" data-col="5">15.0 (1.6)</td>
+                  <td data-row="18" data-col="6">78.7 (4.7)</td>
+                  <td data-row="18" data-col="7">75</td>
+                  <td data-row="18" data-col="8">44.4 (2.2)</td>
+                  <td data-row="18" data-col="9">3.8 (1.7); 45/26</td>
+                </tr>
+                <tr>
+                  <td data-row="19" data-col="1">0.60</td>
+                  <td data-row="19" data-col="2">Hothorn</td>
+                  <td data-row="19" data-col="3">Asymptotic (strucchange)</td>
+                  <td data-row="19" data-col="4">500</td>
+                  <td data-row="19" data-col="5">16.0 (1.6)</td>
+                  <td data-row="19" data-col="6">67.5 (5.2)</td>
+                  <td data-row="19" data-col="7">80</td>
+                  <td data-row="19" data-col="8">54.6 (2.2)</td>
+                  <td data-row="19" data-col="9"></td>
+                </tr>
+                <tr>
+                  <td data-row="20" data-col="1">0.60</td>
+                  <td data-row="20" data-col="2">Hothorn</td>
+                  <td data-row="20" data-col="3">Permutation, quadratic</td>
+                  <td data-row="20" data-col="4">500</td>
+                  <td data-row="20" data-col="5">18.6 (1.7)</td>
+                  <td data-row="20" data-col="6">73.1 (4.6)</td>
+                  <td data-row="20" data-col="7">93</td>
+                  <td data-row="20" data-col="8">51.2 (2.2)</td>
+                  <td data-row="20" data-col="9">2.6 (1.5); 36/23</td>
+                </tr>
+                <tr>
+                  <td data-row="21" data-col="1">0.60</td>
+                  <td data-row="21" data-col="2">Hothorn</td>
+                  <td data-row="21" data-col="3">Permutation, maximum</td>
+                  <td data-row="21" data-col="4">500</td>
+                  <td data-row="21" data-col="5">24.6 (1.9)</td>
+                  <td data-row="21" data-col="6">87.0 (3.0)</td>
+                  <td data-row="21" data-col="7">123</td>
+                  <td data-row="21" data-col="8">56.6 (2.2)</td>
+                  <td data-row="21" data-col="9">8.6 (2.0); 71/28</td>
+                </tr>
+                <tr>
+                  <td data-row="22" data-col="1">0.70</td>
+                  <td data-row="22" data-col="2">Hothorn</td>
+                  <td data-row="22" data-col="3">Asymptotic (strucchange)</td>
+                  <td data-row="22" data-col="4">500</td>
+                  <td data-row="22" data-col="5">24.4 (1.9)</td>
+                  <td data-row="22" data-col="6">79.5 (3.7)</td>
+                  <td data-row="22" data-col="7">122</td>
+                  <td data-row="22" data-col="8">64.8 (2.1)</td>
+                  <td data-row="22" data-col="9"></td>
+                </tr>
+                <tr>
+                  <td data-row="23" data-col="1">0.70</td>
+                  <td data-row="23" data-col="2">Hothorn</td>
+                  <td data-row="23" data-col="3">Permutation, quadratic</td>
+                  <td data-row="23" data-col="4">500</td>
+                  <td data-row="23" data-col="5">26.6 (2.0)</td>
+                  <td data-row="23" data-col="6">85.0 (3.1)</td>
+                  <td data-row="23" data-col="7">133</td>
+                  <td data-row="23" data-col="8">59.8 (2.2)</td>
+                  <td data-row="23" data-col="9">2.2 (1.6); 36/25</td>
+                </tr>
+                <tr>
+                  <td data-row="24" data-col="1">0.70</td>
+                  <td data-row="24" data-col="2">Hothorn</td>
+                  <td data-row="24" data-col="3">Permutation, maximum</td>
+                  <td data-row="24" data-col="4">500</td>
+                  <td data-row="24" data-col="5">36.4 (2.2)</td>
+                  <td data-row="24" data-col="6">92.9 (1.9)</td>
+                  <td data-row="24" data-col="7">182</td>
+                  <td data-row="24" data-col="8">70.4 (2.0)</td>
+                  <td data-row="24" data-col="9">12.0 (2.2); 92/32</td>
+                </tr>
+                <tr>
+                  <td data-row="25" data-col="1">0.80</td>
+                  <td data-row="25" data-col="2">Hothorn</td>
+                  <td data-row="25" data-col="3">Asymptotic (strucchange)</td>
+                  <td data-row="25" data-col="4">500</td>
+                  <td data-row="25" data-col="5">33.6 (2.1)</td>
+                  <td data-row="25" data-col="6">86.9 (2.6)</td>
+                  <td data-row="25" data-col="7">168</td>
+                  <td data-row="25" data-col="8">74.0 (2.0)</td>
+                  <td data-row="25" data-col="9"></td>
+                </tr>
+                <tr>
+                  <td data-row="26" data-col="1">0.80</td>
+                  <td data-row="26" data-col="2">Hothorn</td>
+                  <td data-row="26" data-col="3">Permutation, quadratic</td>
+                  <td data-row="26" data-col="4">500</td>
+                  <td data-row="26" data-col="5">37.8 (2.2)</td>
+                  <td data-row="26" data-col="6">91.5 (2.0)</td>
+                  <td data-row="26" data-col="7">189</td>
+                  <td data-row="26" data-col="8">70.0 (2.0)</td>
+                  <td data-row="26" data-col="9">4.2 (1.5); 40/19</td>
+                </tr>
+                <tr>
+                  <td data-row="27" data-col="1">0.80</td>
+                  <td data-row="27" data-col="2">Hothorn</td>
+                  <td data-row="27" data-col="3">Permutation, maximum</td>
+                  <td data-row="27" data-col="4">500</td>
+                  <td data-row="27" data-col="5">52.2 (2.2)</td>
+                  <td data-row="27" data-col="6">96.2 (1.2)</td>
+                  <td data-row="27" data-col="7">261</td>
+                  <td data-row="27" data-col="8">80.0 (1.8)</td>
+                  <td data-row="27" data-col="9">18.6 (2.1); 112/19</td>
+                </tr>
+                <tr>
+                  <td data-row="28" data-col="1">0.90</td>
+                  <td data-row="28" data-col="2">Hothorn</td>
+                  <td data-row="28" data-col="3">Asymptotic (strucchange)</td>
+                  <td data-row="28" data-col="4">500</td>
+                  <td data-row="28" data-col="5">44.4 (2.2)</td>
+                  <td data-row="28" data-col="6">90.1 (2.0)</td>
+                  <td data-row="28" data-col="7">222</td>
+                  <td data-row="28" data-col="8">82.2 (1.7)</td>
+                  <td data-row="28" data-col="9"></td>
+                </tr>
+                <tr>
+                  <td data-row="29" data-col="1">0.90</td>
+                  <td data-row="29" data-col="2">Hothorn</td>
+                  <td data-row="29" data-col="3">Permutation, quadratic</td>
+                  <td data-row="29" data-col="4">500</td>
+                  <td data-row="29" data-col="5">50.0 (2.2)</td>
+                  <td data-row="29" data-col="6">95.2 (1.4)</td>
+                  <td data-row="29" data-col="7">250</td>
+                  <td data-row="29" data-col="8">80.8 (1.8)</td>
+                  <td data-row="29" data-col="9">5.6 (1.6); 48/20</td>
+                </tr>
+                <tr>
+                  <td data-row="30" data-col="1">0.90</td>
+                  <td data-row="30" data-col="2">Hothorn</td>
+                  <td data-row="30" data-col="3">Permutation, maximum</td>
+                  <td data-row="30" data-col="4">500</td>
+                  <td data-row="30" data-col="5">66.0 (2.1)</td>
+                  <td data-row="30" data-col="6">97.3 (0.9)</td>
+                  <td data-row="30" data-col="7">330</td>
+                  <td data-row="30" data-col="8">88.2 (1.4)</td>
+                  <td data-row="30" data-col="9">21.6 (2.2); 126/18</td>
+                </tr>
+                <tr>
+                  <td data-row="31" data-col="1">1.00</td>
+                  <td data-row="31" data-col="2">Hothorn</td>
+                  <td data-row="31" data-col="3">Asymptotic (strucchange)</td>
+                  <td data-row="31" data-col="4">500</td>
+                  <td data-row="31" data-col="5">58.6 (2.2)</td>
+                  <td data-row="31" data-col="6">94.5 (1.3)</td>
+                  <td data-row="31" data-col="7">293</td>
+                  <td data-row="31" data-col="8">88.4 (1.4)</td>
+                  <td data-row="31" data-col="9"></td>
+                </tr>
+                <tr>
+                  <td data-row="32" data-col="1">1.00</td>
+                  <td data-row="32" data-col="2">Hothorn</td>
+                  <td data-row="32" data-col="3">Permutation, quadratic</td>
+                  <td data-row="32" data-col="4">500</td>
+                  <td data-row="32" data-col="5">63.2 (2.2)</td>
+                  <td data-row="32" data-col="6">97.2 (0.9)</td>
+                  <td data-row="32" data-col="7">316</td>
+                  <td data-row="32" data-col="8">87.6 (1.5)</td>
+                  <td data-row="32" data-col="9">4.6 (1.5); 40/17</td>
+                </tr>
+                <tr>
+                  <td data-row="33" data-col="1">1.00</td>
+                  <td data-row="33" data-col="2">Hothorn</td>
+                  <td data-row="33" data-col="3">Permutation, maximum</td>
+                  <td data-row="33" data-col="4">500</td>
+                  <td data-row="33" data-col="5">78.4 (1.8)</td>
+                  <td data-row="33" data-col="6">98.0 (0.7)</td>
+                  <td data-row="33" data-col="7">392</td>
+                  <td data-row="33" data-col="8">92.6 (1.2)</td>
+                  <td data-row="33" data-col="9">19.8 (2.0); 108/9</td>
+                </tr>
+                <tr>
+                  <td data-row="34" data-col="1">1.25</td>
+                  <td data-row="34" data-col="2">extended</td>
+                  <td data-row="34" data-col="3">Asymptotic (strucchange)</td>
+                  <td data-row="34" data-col="4">500</td>
+                  <td data-row="34" data-col="5">83.0 (1.7)</td>
+                  <td data-row="34" data-col="6">97.3 (0.8)</td>
+                  <td data-row="34" data-col="7">415</td>
+                  <td data-row="34" data-col="8">95.6 (0.9)</td>
+                  <td data-row="34" data-col="9"></td>
+                </tr>
+                <tr>
+                  <td data-row="35" data-col="1">1.25</td>
+                  <td data-row="35" data-col="2">extended</td>
+                  <td data-row="35" data-col="3">Permutation, quadratic</td>
+                  <td data-row="35" data-col="4">500</td>
+                  <td data-row="35" data-col="5">86.4 (1.5)</td>
+                  <td data-row="35" data-col="6">99.1 (0.5)</td>
+                  <td data-row="35" data-col="7">432</td>
+                  <td data-row="35" data-col="8">97.2 (0.7)</td>
+                  <td data-row="35" data-col="9">3.4 (1.1); 24/7</td>
+                </tr>
+                <tr>
+                  <td data-row="36" data-col="1">1.25</td>
+                  <td data-row="36" data-col="2">extended</td>
+                  <td data-row="36" data-col="3">Permutation, maximum</td>
+                  <td data-row="36" data-col="4">500</td>
+                  <td data-row="36" data-col="5">95.0 (1.0)</td>
+                  <td data-row="36" data-col="6">99.6 (0.3)</td>
+                  <td data-row="36" data-col="7">475</td>
+                  <td data-row="36" data-col="8">98.6 (0.5)</td>
+                  <td data-row="36" data-col="9">12.0 (1.5); 63/3</td>
+                </tr>
+                <tr>
+                  <td data-row="37" data-col="1">1.50</td>
+                  <td data-row="37" data-col="2">extended</td>
+                  <td data-row="37" data-col="3">Asymptotic (strucchange)</td>
+                  <td data-row="37" data-col="4">500</td>
+                  <td data-row="37" data-col="5">96.8 (0.8)</td>
+                  <td data-row="37" data-col="6">99.6 (0.3)</td>
+                  <td data-row="37" data-col="7">484</td>
+                  <td data-row="37" data-col="8">99.2 (0.4)</td>
+                  <td data-row="37" data-col="9"></td>
+                </tr>
+                <tr>
+                  <td data-row="38" data-col="1">1.50</td>
+                  <td data-row="38" data-col="2">extended</td>
+                  <td data-row="38" data-col="3">Permutation, quadratic</td>
+                  <td data-row="38" data-col="4">500</td>
+                  <td data-row="38" data-col="5">97.8 (0.7)</td>
+                  <td data-row="38" data-col="6">99.6 (0.3)</td>
+                  <td data-row="38" data-col="7">489</td>
+                  <td data-row="38" data-col="8">99.2 (0.4)</td>
+                  <td data-row="38" data-col="9">1.0 (0.5); 6/1</td>
+                </tr>
+                <tr>
+                  <td data-row="39" data-col="1">1.50</td>
+                  <td data-row="39" data-col="2">extended</td>
+                  <td data-row="39" data-col="3">Permutation, maximum</td>
+                  <td data-row="39" data-col="4">500</td>
+                  <td data-row="39" data-col="5">99.4 (0.3)</td>
+                  <td data-row="39" data-col="6">100.0 (0.0)</td>
+                  <td data-row="39" data-col="7">497</td>
+                  <td data-row="39" data-col="8">100.0 (0.0)</td>
+                  <td data-row="39" data-col="9">2.6 (0.7); 13/0</td>
+                </tr>
+                <tr>
+                  <td data-row="40" data-col="1">1.75</td>
+                  <td data-row="40" data-col="2">extended</td>
+                  <td data-row="40" data-col="3">Asymptotic (strucchange)</td>
+                  <td data-row="40" data-col="4">500</td>
+                  <td data-row="40" data-col="5">99.6 (0.3)</td>
+                  <td data-row="40" data-col="6">100.0 (0.0)</td>
+                  <td data-row="40" data-col="7">498</td>
+                  <td data-row="40" data-col="8">100.0 (0.0)</td>
+                  <td data-row="40" data-col="9"></td>
+                </tr>
+                <tr>
+                  <td data-row="41" data-col="1">1.75</td>
+                  <td data-row="41" data-col="2">extended</td>
+                  <td data-row="41" data-col="3">Permutation, quadratic</td>
+                  <td data-row="41" data-col="4">500</td>
+                  <td data-row="41" data-col="5">99.6 (0.3)</td>
+                  <td data-row="41" data-col="6">100.0 (0.0)</td>
+                  <td data-row="41" data-col="7">498</td>
+                  <td data-row="41" data-col="8">100.0 (0.0)</td>
+                  <td data-row="41" data-col="9">0.0 (0.3); 1/1</td>
+                </tr>
+                <tr>
+                  <td data-row="42" data-col="1">1.75</td>
+                  <td data-row="42" data-col="2">extended</td>
+                  <td data-row="42" data-col="3">Permutation, maximum</td>
+                  <td data-row="42" data-col="4">500</td>
+                  <td data-row="42" data-col="5">100.0 (0.0)</td>
+                  <td data-row="42" data-col="6">100.0 (0.0)</td>
+                  <td data-row="42" data-col="7">500</td>
+                  <td data-row="42" data-col="8">100.0 (0.0)</td>
+                  <td data-row="42" data-col="9">0.4 (0.3); 2/0</td>
+                </tr>
+                <tr>
+                  <td data-row="43" data-col="1">2.00</td>
+                  <td data-row="43" data-col="2">extended</td>
+                  <td data-row="43" data-col="3">Asymptotic (strucchange)</td>
+                  <td data-row="43" data-col="4">500</td>
+                  <td data-row="43" data-col="5">100.0 (0.0)</td>
+                  <td data-row="43" data-col="6">100.0 (0.0)</td>
+                  <td data-row="43" data-col="7">500</td>
+                  <td data-row="43" data-col="8">100.0 (0.0)</td>
+                  <td data-row="43" data-col="9"></td>
+                </tr>
+                <tr>
+                  <td data-row="44" data-col="1">2.00</td>
+                  <td data-row="44" data-col="2">extended</td>
+                  <td data-row="44" data-col="3">Permutation, quadratic</td>
+                  <td data-row="44" data-col="4">500</td>
+                  <td data-row="44" data-col="5">100.0 (0.0)</td>
+                  <td data-row="44" data-col="6">100.0 (0.0)</td>
+                  <td data-row="44" data-col="7">500</td>
+                  <td data-row="44" data-col="8">100.0 (0.0)</td>
+                  <td data-row="44" data-col="9">0.0 (0.0); 0/0</td>
+                </tr>
+                <tr>
+                  <td data-row="45" data-col="1">2.00</td>
+                  <td data-row="45" data-col="2">extended</td>
+                  <td data-row="45" data-col="3">Permutation, maximum</td>
+                  <td data-row="45" data-col="4">500</td>
+                  <td data-row="45" data-col="5">100.0 (0.0)</td>
+                  <td data-row="45" data-col="6">100.0 (0.0)</td>
+                  <td data-row="45" data-col="7">500</td>
+                  <td data-row="45" data-col="8">100.0 (0.0)</td>
+                  <td data-row="45" data-col="9">0.0 (0.0); 0/0</td>
+                </tr>
+        </tbody>
+      </table>
+    </div>
+    <!-- postamble start -->
+  </body>
+
+</html>
+<!-- postamble end -->
+<!-- hack to avoid NA insertion in last line -->

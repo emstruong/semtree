@@ -46,7 +46,7 @@ Rscript simulation/run-pilot.R smoke    # S0: R = 2, B = 99, a few minutes
 Rscript simulation/run-pilot.R timing   # T: R = 5, B = 9999, writes results/pilot-timing.csv
 Rscript simulation/run-pilot.R pilot    # P: R = 100, B = 999, ~5 core-hours (83 min on 4 cores)
 Rscript simulation/run-pilot.R timing_added  # T for rows 100-168, merged into pilot-timing.csv
-Rscript simulation/run-pilot.R pilot_added   # P for rows 100-168, ~7 core-hours (~2 h on 4 cores)
+Rscript simulation/run-pilot.R pilot_added   # P for rows 100-168, ~6 core-hours (95 min on 4 cores)
 Rscript simulation/check-sim5-mechanism.R    # optional, ~6 min on 4 cores
 Rscript simulation/tables.R && Rscript simulation/figures.R
 ```
@@ -117,12 +117,15 @@ cases min.bucket = 10 leaves only 2-11 cuts. Sims III / IV group sizes are
 `sum(z <= 0)` ~ Binomial(96, .5). The MG baseline with 16-case groups at
 cut 1/6 is inadmissible (lavaan `post.check`) in about 35 percent of the
 draws, and in about 20-25 percent at cuts 1/2 and 1/3 (review check, 200
-draws per row among admissible templates); it is still used (the rule is
+draws per row among admissible templates; pilot: 18.8, 21.8 and 36.6
+percent at cuts 1/2, 1/3 and 1/6); it is still used (the rule is
 unchanged: only a non-converged baseline gives NA, so `mg_power` includes
 the inadmissible fits) and counted (`mg_inadmissible`, Table 4). A failed
 LGCM template at N = 96 is redrawn: 2.0-4.5 percent of draws in Sims I and
-II (highest in the Sim II rows with cut 1/6); the CFA template of Sims III
-and IV failed in 0 of 200 draws per row.
+II in a review check (highest in the Sim II rows with cut 1/6); in the
+pilot 0 of 900 in Sim I and 47 of 3600 (1.3 percent) in Sim II. The CFA
+template of Sims III and IV never failed (0 of 200 draws per row in the
+review check, 0 of 900 in the pilot).
 
 **Simulation V (rows 154-168; Hothorn et al., 2006).** n = 100 cases and
 six mutually independent covariates: X1, X2, X3, X4 ~ U[0, 1] numeric;
@@ -181,9 +184,9 @@ binary factor. Decisions:
 - A non-converged or inadmissible template (about 2-3 percent at n = 100)
   is redrawn; results are conditional on an admissible template.
 - **Untested children.** A forced tree (`max.depth = 1`) still fits its two
-  children, but never tests them. Their fits fail often at n = 100 (about
-  20 percent of children, so about 40 percent of trees have a failed node
-  in a review run, equally for the three methods). Selection is not
+  children, but never tests them. Their fits fail often at n = 100 (in the pilot
+  about 15 percent of children, so 23-26 percent of trees have a failed
+  node, about equally for the three methods). Selection is not
   affected: the root is chosen before the children are fitted, and the
   root never failed. In Table 9, study V's `failed_nodes` and `failed_any`
   therefore count untested children; `failed_root` is the relevant count
@@ -425,11 +428,13 @@ the cut-point summaries rest on R' = 16-89 replications per cell. The
 smoke stage writes its outputs under `results/` with the prefix `smoke`
 and is not committed.
 
-The N = 96 rows and Simulation V (stage `pilot_added`) have so far only
-passed the smoke stage (R = 2, B = 99); their pilot results are added when
-`pilot_added` has run. The committed tables and figures below are
-those of rows 1-99 (`pilot-summary.rds`), redrawn with the current
-`tables.R` / `figures.R` (Table 9 now by study x N).
+The committed tables and figures are drawn from `pilot-all-summary.rds`:
+rows 1-99 from stage P (`pilot-summary.rds`, unchanged, not rerun) and
+rows 100-168 from stage `pilot_added` (results below the stage P
+results). Rows 1-99 were run before the `failed_any`, `failed_root`,
+`root_sig` and `mg_admissible` outcomes existed, so those cells are blank
+for N = 504, 1008 and 500.
+
 
 ### Pilot results (stage P)
 
@@ -555,7 +560,168 @@ the LR refit then ranks the candidates, which is valid for an ordered
 covariate; it never fired for a dichotomous covariate, as section 5(b)
 predicts; see Table 10.
 
+### Pilot results for rows 100-168 (stage `pilot_added`)
+
+Run on 2026-12-21 in the same 4-core container: semtree 0.11.0 built from
+commit 3c0b09f (library and worktree HEAD agree; the package code is that
+of 400eae9), lavaan 0.7-4, R 4.6.2; `nresample = 999`, `iseed = 1219L`,
+`plan(multisession, workers = 4)`; R = 100 for the 54 N = 96 rows, 5000
+for Simulation V at mu = 0 and 500 for each of its 14 mu > 0 rows (the
+spec's pilot counts; none had to be reduced). All 69 rows finished in
+95 minutes wall (`SIM_TIME` summed over rows 5,558 s; the N = 96 rows
+about 20 minutes, the Sim V null row about 42 minutes).
+
+**Simulation V, selection under the null (Table 12, Figure 6; Hothorn's
+Table 1).** P(select Xj) with simultaneous 95 percent Goodman intervals,
+R = 5000 forced root splits per method on the same data; bold: the
+interval excludes 1/6.
+
+| Covariate | Asymptotic | Quadratic | Maximum | Hothorn ctree | Hothorn rpart |
+|---|---|---|---|---|---|
+| X1 ~ U[0,1] | 0.169 (0.155, 0.183) | 0.173 (0.160, 0.188) | 0.170 (0.157, 0.185) | 0.168 | 0.231 |
+| X2 ~ U[0,1] | 0.169 (0.155, 0.183) | 0.162 (0.149, 0.176) | 0.173 (0.159, 0.187) | 0.167 | 0.225 |
+| X3 ~ U[0,1] | 0.156 (0.143, 0.170) | 0.171 (0.157, 0.185) | 0.170 (0.156, 0.184) | 0.162 | 0.227 |
+| X4 ~ U[0,1] (complete here) | 0.155 (0.142, 0.169) | 0.166 (0.152, 0.180) | 0.157 (0.144, 0.171) | 0.169 (missings) | 0.197 |
+| X5, one digit (ties) | 0.156 (0.143, 0.170) | 0.169 (0.155, 0.183) | 0.167 (0.154, 0.182) | 0.166 | 0.100 |
+| X6, binary | **0.196 (0.181, 0.211)** | 0.160 (0.147, 0.174) | 0.163 (0.149, 0.177) | 0.169 | 0.020 |
+| goodness of fit to 1/6, p (df 5) | **< .001** (7.8e-7) | .55 | .39 | | |
+| type I error at .05 (MCSE) | 5.18 (0.31) | 5.46 (0.32) | 5.78 (0.33) | 4.35 | 8.93 |
+
+- **The user's observation is confirmed for the asymptotic score tests**:
+  the binary X6 (LM test) is selected in 19.6 percent of forced splits
+  instead of 16.7, and its Goodman interval excludes 1/6; the four
+  continuous / tied covariates tested with maxLM share the remaining 80.4
+  percent (15.5-16.9 each). The bias is mild compared with rpart's
+  (Hothorn: 0.020-0.231) and in the opposite direction (rpart penalises
+  the binary and the tied covariate, the asymptotic score test favours
+  the binary one).
+- **Both permutation statistics are unbiased** within Monte Carlo error,
+  like Hothorn's conditional inference trees (0.162-0.169): every
+  interval contains 1/6 (quadratic 0.160-0.173, maximum 0.157-0.173),
+  goodness-of-fit p = .55 and .39.
+- **Why (Table 13, Figure 8).** Each covariate's own null p-value (single
+  covariate trees, R = 5000): the asymptotic maxLM p-values of X1-X4 are
+  conservative in the bulk (P(p <= .5) = 41.4-43.5 percent, KS D
+  0.078-0.089), X5's are the most conservative (P(p <= .5) = 40.6, KS D
+  0.107), while X6's LM p is close to uniform (P(p <= .5) = 49.3, KS D
+  0.014). A calibrated p competing against conservative ones is the
+  minimum too often (section 10). The permutation p-values are uniform
+  for every covariate type (P(p <= .5) 49.0-51.3, KS D 0.010-0.018). The
+  asymptotic forced selection equals the argmin of the six single
+  covariate p-values in all 5000 trees (`argmin_mismatch` = 0); for the
+  permutation arms the fresh resamples disagree in 209 and 220 trees, as
+  expected.
+- **The tail is calibrated better than the bulk.** At p <= .05 the
+  asymptotic arm is only slightly conservative (X1-X6: 4.0-5.0 percent;
+  X5 4.0, X6 4.3), so among the 259 null trees with a significant
+  asymptotic root split X6 is chosen in 13.5 percent (MCSE 2.1), not
+  over-selected. The selection bias of the asymptotic test is thus a
+  property of the forced split (no stopping rule), as in Hothorn's
+  design, and has little effect on which covariate a significant split
+  uses at alpha = .05.
+- The forced root split happened in 100 percent of trees for all
+  methods; permutation ties at the root occurred in 0.26 (quadratic) and
+  0.34 (maximum) percent of trees (the tie warnings of Table 11), and 143
+  of the null row's replications (2.8 percent; 228 over all Sim V rows)
+  were redrawn for an inadmissible LGCM template.
+- Type I error at the Bonferroni root test: 5.18 / 5.46 / 5.78 percent;
+  the asymptotic rate is nominal, the permutation rates are 1-2 MCSE
+  above 5, as predicted for B = 999 (section 10: about 5.3 percent
+  expected).
+
+**Simulation V, power and P(X6 | root split) by mu (Table 14, Figure 7;
+Hothorn's Figure 4).** Percent (MCSE), R = 500 per mu > 0:
+
+| mu | Power asy / quad / max | P(X6 \| split) asy / quad / max | paired power diff. quad, max (pp) |
+|---|---|---|---|
+| 0 | 5.2 / 5.5 / 5.8 | 13.5 / 17.2 / 18.0 | +0.3, +0.6 |
+| 0.3 | 7.4 / 7.6 / 6.6 | 21.6 / 23.7 / 45.5 | +0.2, -0.8 |
+| 0.5 | 11.2 / 12.4 / 15.0 | 50.0 / 58.1 / 78.7 | +1.2, +3.8 |
+| 0.7 | 24.4 / 26.6 / 36.4 | 79.5 / 85.0 / 92.9 | +2.2, +12.0 |
+| 1.0 | 58.6 / 63.2 / 78.4 | 94.5 / 97.2 / 98.0 | +4.6 (1.5), +19.8 (2.0) |
+| 1.25 | 83.0 / 86.4 / 95.0 | 97.3 / 99.1 / 99.6 | +3.4, +12.0 |
+| 1.5 | 96.8 / 97.8 / 99.4 | 99.6 / 99.6 / 100 | +1.0, +2.6 |
+| 2.0 | 100 / 100 / 100 | 100 / 100 / 100 | 0, 0 |
+
+- Power rises from the nominal level to about 60 percent (asymptotic) at
+  mu = 1, the end of Hothorn's range, and reaches the plateau only at
+  mu = 1.5-1.75, which is why the grid was extended. The LGCM with a
+  shift in one latent mean is a harder problem per case than Hothorn's
+  univariate N(mu, 1) (with 50 cases per group a two-sample test of
+  d = 1 has power of about .99 even at .05 / 6).
+
+- **Maximum is the most powerful** test of a single-parameter (slope
+  mean) difference, by up to 21.6 points (mu = .9), as for the fixed
+  slope in Sim II; quadratic gains 1-6 points over the asymptotic test,
+  of which about 0.3-0.7 is the B = 999 Bonferroni liberality.
+- **P(X6 | root split) is lowest for the asymptotic test** at every mu
+  in (0, 1.5), not highest: the over-selection of X6 does not carry over
+  to significant splits (previous list), and the less powerful test has
+  more of its significant splits from noise covariates. Section 10's
+  prediction that the asymptotic preference for binary covariates would
+  flatter this curve is not borne out.
+
+**Simulations I-IV at N = 96 against the larger N (Tables 1-9).** Rates
+in percent, asymptotic / quadratic / maximum, means over the rows of a
+block; R = 100 per row, so single cells are descriptive (type I band
+[0.73, 9.27]).
+
+| Outcome | N = 96 | N = 504 (III / IV: 500) | N = 1008 |
+|---|---|---|---|
+| Sim I type I error (18 / 9 rows) | 5.0 / 5.2 / 4.3 | 4.4 / 5.3 / 7.1 | 5.3 / 4.8 / 4.8 |
+| Sim I, continuous noise | 3.7 / 2.7 / 4.3 | 3.7 / 3.3 / 6.3 | 8.7 / 6.7 / 5.3 |
+| Sim I, ordinal noise | 6.7 / 6.3 / 4.0 | 3.0 / 3.3 / 5.0 | 3.3 / 3.3 / 4.7 |
+| Sim I, dichotomous noise | 4.7 / 6.7 / 4.7 | 6.7 / 9.3 / 10.0 | 4.0 / 4.3 / 4.3 |
+| Sim II power, no noise (36 / 18 cells) | 8.6 / 8.0 / 8.1 | 35.5 / 35.2 / 35.3 | 70.8 / 70.1 / 72.3 |
+| continuous / ordinal / dichotomous (asy) | 6.8 / 9.0 / 10.0 | 30.3 / 31.7 / 44.5 | 64.3 / 67.0 / 81.0 |
+| cut 1/2 / 1/3 / 1/6 (asy) | 12.3 / 7.8 / 5.7 | 41.5 / 40.8 / 24.2 | 83.5 / 79.2 / 49.7 |
+| MG baseline power | 12.8 | 45.5 | 81.3 |
+| Sim II with noise: informative / noise covariate | 4.2 / 4.4 / 3.7; 2.8 / 2.5 / 1.9 | 26.1 / 26.1 / 25.9; 2.3 / 2.7 / 3.5 | 61.8 / 61.8 / 63.8; 5.5 / 4.7 / 5.6 |
+| cut RMSE continuous (z), mean R' | 0.71 / 0.57 / 0.61, R' 7 | 0.57 / 0.58 / 0.51, R' 31 | 0.39 / 0.38 / 0.36, R' 65 |
+| cut RMSE ordinal (levels), mean R' | 1.40 / 1.21 / 1.50, R' 6-9 | 1.11 / 1.10 / 0.83, R' 30 | 0.68 / 0.54 / 0.66, R' 67 |
+| ARI continuous / ordinal / dichotomous (asy) | .027 / .042 / .100 | .196 / .242 / .445 | .500 / .591 / .810 |
+| III focus measurement (type I) | 2 / 3 / 2 | 3 / 2 / 4 | |
+| III focus covariance / no focus | 38 / 44 / 41; 10 / 10 / 12 | 98 / 98 / 97; 84 / 81 / 90 | |
+| IV cov: none / constrained / f2 constrained | 10 / 10 / 12; 2 / 4 / 2; 17 / 14 / 18 | 84 / 81 / 90; 3 / 4 / 5; 86 / 86 / 94 | |
+| IV loading: none / constrained / f2 constrained | 7 / 9 / 5; 2 / 6 / 3; 15 / 13 / 15 | 85 / 81 / 90; 22 / 23 / 10; 95 / 89 / 96 | |
+
+- **Type I error** stays near 5 percent for all three methods at N = 96
+  (5.0 / 5.2 / 4.3); no cell lies outside the pilot band. The predicted
+  conservatism of maxLM at small N shows only weakly (continuous noise
+  3.7 percent; the single-covariate check of Simulation V, Table 13,
+  gives the clearer picture). Paired differences against the asymptotic
+  test: quadratic +0.2 pp (n10 = 24, n01 = 22), maximum -0.7 pp (23 vs
+  29).
+- **Power collapses**: Sim II power is 8-9 percent at N = 96 against
+  about 35 at N = 504 and 71 at N = 1008; the MG baseline with the true
+  groups reaches only 12.8 percent. The three methods are
+  indistinguishable (paired differences -0.2 and -0.5 pp, MCSE about 2).
+  The maximum statistic's advantage for a fixed slope at N >= 504 is not
+  visible at N = 96 (9.4 vs 8.7 percent).
+- Sims III and IV: the latent-covariance focus still splits in 38-44
+  percent, the unconstrained and f2-constrained alternatives in 5-18
+  percent; the type I error scenarios (measurement focus, constrained
+  covariance) are at 2-4 percent, and the constrained loading (22 percent
+  at N = 500) falls to 2-6 percent.
+- **Cut points and ARI** rest on R' = 6-9 replications per cell at
+  N = 96 (Table 5 shows R'); RMSE is larger than at N = 504 and ARI is
+  close to 0 (0.03-0.10) because most trees do not split.
+- **Failures (Table 9).** Failed node fits (non-converged or
+  inadmissible) per method, asymptotic / quadratic / maximum, at N = 96:
+  Sim I 19 / 19 / 13 in 900 trees (2.0 / 2.0 / 1.2 percent of trees),
+  Sim II 121 / 119 / 111 in 3600 (3.2 / 3.0 / 2.8 percent), Sim III
+  8 / 10 / 8 in 300, Sim IV 8 / 10 / 3 in 600; failed fits that were
+  split anyway: 0-1 per study and method. At N = 504 the counts were
+  4 / 3 / 5 (Sim I) and 25 / 36 / 28 (Sim II), so the failure rate rises
+  about 5-fold, equally for the three methods. No root refit failed.
+  Template redraws: Sim I 0, Sim II 47 of 3600 (1.3 percent), Sims III /
+  IV 0. MG baseline inadmissible: 18.8 / 21.8 / 36.6 percent at cuts
+  1/2 / 1/3 / 1/6 (never non-converged). In Simulation V (n = 100,
+  untested children) 23-26 percent of trees have a failed child fit,
+  and no root failed.
+
 ## 9. Reproducibility and HPC
+
 
 - Seeds: `genSeeds(Design, iseed)` gives every Design row its own
   L'Ecuyer-CMRG stream (pilot `iseed = 1219L`; stage T `2412L`). The N = 96
@@ -572,9 +738,10 @@ predicts; see Table 10.
   rows (as for the original rows), 5000 for Sim V at mu = 0 (Goodman
   half-width about 1.35 points, enough to exclude 1/6 at about 0.195) and
   500 per mu > 0.
-- Stage `pilot_added` runs only rows 100-168 (B = 999, about 7 core-hours:
-  Sim V null about 3.9, the grid about 1.6, N = 96 about 1.5; about 2 h
-  wall on 4 cores) and merges with `pilot-summary.rds` into
+- Stage `pilot_added` runs only rows 100-168 (B = 999; measured 95
+  minutes wall on 4 cores, `SIM_TIME` summed over rows 5,558 s, of which
+  the Sim V null row about 42 minutes and the N = 96 rows about 20)
+ and merges with `pilot-summary.rds` into
   `pilot-all-summary.rds` (`merge_results()`: `rbind()` fills the new
   columns with NA for the old rows; the stored replications, errors and
   warnings travel as attributes, as `rbind()` drops them; it refuses to
@@ -603,13 +770,20 @@ predicts; see Table 10.
   2.25 h per task plus queueing. R = 10,000 (the paper's) needs ~1,520
   core-hours, about 43 tasks, 4 waves at `%12`. `--mem-per-cpu=3G`
   leaves a margin of about 2x over the measured peak.
-- Full-run increment for rows 100-168 (estimate from the prototypes;
-  stage `timing_added` replaces it): Sim V null about 17 core-hours
-  (10,000 replications including 18 single-covariate trees each), the 14
-  grid rows about 17 (2000 x about 2.2 s), N = 96 about 60, so about 94 x
-  1.25 = **about 120 core-hours**; the full run then needs about 425
-  core-hours, about 12-13 tasks of 16 cores x 2.25 h (two waves at
-  `%12`).
+- Measured cost of rows 100-168 (stage `timing_added`, 2026-12-21,
+  commit 3c0b09f, R = 5, B = 9999, 4 workers on 4 cores): one replication
+  of all 54 N = 96 rows costs 58.7 core-seconds (per row 0.4-2.6 s), Sim
+  V's null row 4.4 s (including its 18 single-covariate trees) and each
+  grid row 1.7-2.2 s (27.1 s for the 14); peak heap 304-402 MB per
+  worker. Full-run increment: N = 96 32.6 core-hours (2000 per row), Sim V
+  null 12.3 (10,000), grid 15.0 (2000 per mu), 60 core-hours, 75 with the
+  1.25x safety factor (the prototype estimate was 120). `plan-array.R`
+  for all 168 rows at B = 9999: **R = 2000 (Sim V null 10,000): 379
+  core-hours in 11 array tasks of 16 cores x 2.25 h, one wave at `%12`**;
+  R = 1000 for every row except the Sim V null row (10,000): 197
+  core-hours in 6 tasks. 10,000 replications for the 14 grid rows as
+  Hothorn would add about 75 core-hours (about 2 tasks).
+
 - `pilot-timing.csv` (stage T) takes the seconds per replication from
   `common.t_total`, measured inside the worker, not from wall time x
   workers / R, which overstated the cost 2-4x in the smoke run;
@@ -712,19 +886,30 @@ Hothorn's setting; Simulation V is built to show whether and why.
     n = 1000 (.475 each); the n = 1000 gap alone is only about 1.5 SE, but
     together with step 2 it points to a persistent lower-tail
     conservatism for tied covariates.
-- **Consequence under the alternative.** The asymptotic preference for a
-  binary covariate also flatters the asymptotic P(X6 | root split) curve
-  in Hothorn's alternative, where X6 is the informative covariate (Table
-  14, Figure 7); a mirrored alternative with the effect on a numeric
-  covariate would penalise it instead (not run; a user decision).
+- **Consequence under the alternative.** It was expected that the
+  asymptotic preference for a binary covariate would flatter the
+  asymptotic P(X6 | root split) curve in Hothorn's alternative, where X6
+  is the informative covariate. The pilot shows the opposite (Table 14,
+  Figure 7): the asymptotic curve is the lowest, because a significant
+  split is decided in the lower tail (raw p <= .05 / 6), where the
+  asymptotic p-values of all six covariates are close to calibrated, and
+  the asymptotic test is the least powerful of the three. A mirrored
+  alternative with the effect on a numeric covariate was not run (a user
+  decision).
+- **Pilot summary** (section 8, stage `pilot_added`): asymptotic X6
+  0.196 (Goodman 0.181-0.211), the other five 0.155-0.169, goodness of
+  fit p < .001; quadratic and maximum 0.157-0.173 with p = .55 and .39.
 
 ## 11. The small-sample condition N = 96
 
-N = 96 is a near-null, low-power regime for these models. In prototype
-runs (asymptotic tree only, small R) Sim II power was about 5-11 percent
-and Sims III / IV root splits 0-20 percent, so the cut-point and ARI
-summaries rest on a tiny R' (Table 5 reports R'; R' = 0 leaves the cell
-blank). Interpret them as descriptive. Failed node fits (non-converged or
+N = 96 is a near-null, low-power regime for these models. In the pilot
+(section 8, stage `pilot_added`) Sim II power was 8-9 percent for all
+three methods (MG baseline 12.8) and Sims III / IV root splits 2-18
+percent except the latent-covariance focus (38-44), so the cut-point and
+ARI summaries rest on a tiny R' (6-9 per cell; Table 5 reports R'; R' = 0
+leaves the cell blank). Type I error stayed near 5 percent (Sim I
+5.0 / 5.2 / 4.3).
+ Interpret them as descriptive. Failed node fits (non-converged or
 inadmissible node models) become more frequent: Table 9 counts them per
 study, N and method (`failed_nodes`, `failed_any`, `failed_split`), with
 the template redraws. Children with 21-30 cases are still tested

@@ -1,0 +1,59 @@
+\begin{table}
+\centering
+\begin{talltblr}[         %% tabularray outer open
+caption={Simulation V (Hothorn et al. 2006, Figure 4, with the LGCM): the cases with X6 = 1 have the slope mean shifted by mu SDs of the latent slope factor (0.967 mu raw points per year). Power: Bonferroni p of the root at most .05 (Monte Carlo SE); at mu = 0 this is the type I error. P(X6 | root split): the split is on X6, among the replications with a root split (MCSE sqrt(p (1 - p) / root splits)). Forced split on X6: the alpha = 1 tree selects X6. Paired differences in percentage points against the asymptotic test on the same data. Range: Hothorn's mu <= 1, or the extension to 2.},
+]                     %% tabularray outer close
+{                     %% tabularray inner open
+colspec={Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]},
+hline{2}={1-9}{solid, black, 0.05em},
+hline{1}={1-9}{solid, black, 0.08em},
+hline{47}={1-9}{solid, black, 0.08em},
+}                     %% tabularray inner close
+mu & Range & Method & R & Power (percent) & P(X6 | root split) (percent) & Root splits & Forced split on X6 (percent) & Power, permutation minus asymptotic; n10/n01 \\
+0.00 & Hothorn & Asymptotic (strucchange) & 5000 & 5.2 (0.3) & 13.5 (2.1) & 259 & 19.6 (0.6) &  \\
+0.00 & Hothorn & Permutation, quadratic & 5000 & 5.5 (0.3) & 17.2 (2.3) & 273 & 16.0 (0.5) & 0.3 (0.3); 148/134 \\
+0.00 & Hothorn & Permutation, maximum & 5000 & 5.8 (0.3) & 18.0 (2.3) & 289 & 16.3 (0.5) & 0.6 (0.4); 203/173 \\
+0.10 & Hothorn & Asymptotic (strucchange) & 500 & 6.4 (1.1) & 9.4 (5.2) & 32 & 19.6 (1.8) &  \\
+0.10 & Hothorn & Permutation, quadratic & 500 & 7.0 (1.1) & 11.4 (5.4) & 35 & 13.4 (1.5) & 0.6 (1.1); 16/13 \\
+0.10 & Hothorn & Permutation, maximum & 500 & 5.2 (1.0) & 19.2 (7.7) & 26 & 16.0 (1.6) & -1.2 (1.3); 18/24 \\
+0.20 & Hothorn & Asymptotic (strucchange) & 500 & 7.4 (1.2) & 18.9 (6.4) & 37 & 24.4 (1.9) &  \\
+0.20 & Hothorn & Permutation, quadratic & 500 & 7.2 (1.2) & 19.4 (6.6) & 36 & 18.4 (1.7) & -0.2 (1.1); 14/15 \\
+0.20 & Hothorn & Permutation, maximum & 500 & 5.4 (1.0) & 29.6 (8.8) & 27 & 19.8 (1.8) & -2.0 (1.3); 17/27 \\
+0.30 & Hothorn & Asymptotic (strucchange) & 500 & 7.4 (1.2) & 21.6 (6.8) & 37 & 29.8 (2.0) &  \\
+0.30 & Hothorn & Permutation, quadratic & 500 & 7.6 (1.2) & 23.7 (6.9) & 38 & 25.2 (1.9) & 0.2 (1.2); 17/16 \\
+0.30 & Hothorn & Permutation, maximum & 500 & 6.6 (1.1) & 45.5 (8.7) & 33 & 26.8 (2.0) & -0.8 (1.3); 20/24 \\
+0.40 & Hothorn & Asymptotic (strucchange) & 500 & 8.6 (1.3) & 32.6 (7.1) & 43 & 37.2 (2.2) &  \\
+0.40 & Hothorn & Permutation, quadratic & 500 & 9.6 (1.3) & 43.8 (7.2) & 48 & 34.0 (2.1) & 1.0 (1.2); 21/16 \\
+0.40 & Hothorn & Permutation, maximum & 500 & 9.4 (1.3) & 59.6 (7.2) & 47 & 35.6 (2.1) & 0.8 (1.5); 29/25 \\
+0.50 & Hothorn & Asymptotic (strucchange) & 500 & 11.2 (1.4) & 50.0 (6.7) & 56 & 44.4 (2.2) &  \\
+0.50 & Hothorn & Permutation, quadratic & 500 & 12.4 (1.5) & 58.1 (6.3) & 62 & 43.2 (2.2) & 1.2 (1.3); 23/17 \\
+0.50 & Hothorn & Permutation, maximum & 500 & 15.0 (1.6) & 78.7 (4.7) & 75 & 44.4 (2.2) & 3.8 (1.7); 45/26 \\
+0.60 & Hothorn & Asymptotic (strucchange) & 500 & 16.0 (1.6) & 67.5 (5.2) & 80 & 54.6 (2.2) &  \\
+0.60 & Hothorn & Permutation, quadratic & 500 & 18.6 (1.7) & 73.1 (4.6) & 93 & 51.2 (2.2) & 2.6 (1.5); 36/23 \\
+0.60 & Hothorn & Permutation, maximum & 500 & 24.6 (1.9) & 87.0 (3.0) & 123 & 56.6 (2.2) & 8.6 (2.0); 71/28 \\
+0.70 & Hothorn & Asymptotic (strucchange) & 500 & 24.4 (1.9) & 79.5 (3.7) & 122 & 64.8 (2.1) &  \\
+0.70 & Hothorn & Permutation, quadratic & 500 & 26.6 (2.0) & 85.0 (3.1) & 133 & 59.8 (2.2) & 2.2 (1.6); 36/25 \\
+0.70 & Hothorn & Permutation, maximum & 500 & 36.4 (2.2) & 92.9 (1.9) & 182 & 70.4 (2.0) & 12.0 (2.2); 92/32 \\
+0.80 & Hothorn & Asymptotic (strucchange) & 500 & 33.6 (2.1) & 86.9 (2.6) & 168 & 74.0 (2.0) &  \\
+0.80 & Hothorn & Permutation, quadratic & 500 & 37.8 (2.2) & 91.5 (2.0) & 189 & 70.0 (2.0) & 4.2 (1.5); 40/19 \\
+0.80 & Hothorn & Permutation, maximum & 500 & 52.2 (2.2) & 96.2 (1.2) & 261 & 80.0 (1.8) & 18.6 (2.1); 112/19 \\
+0.90 & Hothorn & Asymptotic (strucchange) & 500 & 44.4 (2.2) & 90.1 (2.0) & 222 & 82.2 (1.7) &  \\
+0.90 & Hothorn & Permutation, quadratic & 500 & 50.0 (2.2) & 95.2 (1.4) & 250 & 80.8 (1.8) & 5.6 (1.6); 48/20 \\
+0.90 & Hothorn & Permutation, maximum & 500 & 66.0 (2.1) & 97.3 (0.9) & 330 & 88.2 (1.4) & 21.6 (2.2); 126/18 \\
+1.00 & Hothorn & Asymptotic (strucchange) & 500 & 58.6 (2.2) & 94.5 (1.3) & 293 & 88.4 (1.4) &  \\
+1.00 & Hothorn & Permutation, quadratic & 500 & 63.2 (2.2) & 97.2 (0.9) & 316 & 87.6 (1.5) & 4.6 (1.5); 40/17 \\
+1.00 & Hothorn & Permutation, maximum & 500 & 78.4 (1.8) & 98.0 (0.7) & 392 & 92.6 (1.2) & 19.8 (2.0); 108/9 \\
+1.25 & extended & Asymptotic (strucchange) & 500 & 83.0 (1.7) & 97.3 (0.8) & 415 & 95.6 (0.9) &  \\
+1.25 & extended & Permutation, quadratic & 500 & 86.4 (1.5) & 99.1 (0.5) & 432 & 97.2 (0.7) & 3.4 (1.1); 24/7 \\
+1.25 & extended & Permutation, maximum & 500 & 95.0 (1.0) & 99.6 (0.3) & 475 & 98.6 (0.5) & 12.0 (1.5); 63/3 \\
+1.50 & extended & Asymptotic (strucchange) & 500 & 96.8 (0.8) & 99.6 (0.3) & 484 & 99.2 (0.4) &  \\
+1.50 & extended & Permutation, quadratic & 500 & 97.8 (0.7) & 99.6 (0.3) & 489 & 99.2 (0.4) & 1.0 (0.5); 6/1 \\
+1.50 & extended & Permutation, maximum & 500 & 99.4 (0.3) & 100.0 (0.0) & 497 & 100.0 (0.0) & 2.6 (0.7); 13/0 \\
+1.75 & extended & Asymptotic (strucchange) & 500 & 99.6 (0.3) & 100.0 (0.0) & 498 & 100.0 (0.0) &  \\
+1.75 & extended & Permutation, quadratic & 500 & 99.6 (0.3) & 100.0 (0.0) & 498 & 100.0 (0.0) & 0.0 (0.3); 1/1 \\
+1.75 & extended & Permutation, maximum & 500 & 100.0 (0.0) & 100.0 (0.0) & 500 & 100.0 (0.0) & 0.4 (0.3); 2/0 \\
+2.00 & extended & Asymptotic (strucchange) & 500 & 100.0 (0.0) & 100.0 (0.0) & 500 & 100.0 (0.0) &  \\
+2.00 & extended & Permutation, quadratic & 500 & 100.0 (0.0) & 100.0 (0.0) & 500 & 100.0 (0.0) & 0.0 (0.0); 0/0 \\
+2.00 & extended & Permutation, maximum & 500 & 100.0 (0.0) & 100.0 (0.0) & 500 & 100.0 (0.0) & 0.0 (0.0); 0/0 \\
+\end{talltblr}
+\end{table}

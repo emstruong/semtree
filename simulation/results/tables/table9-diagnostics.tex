@@ -1,32 +1,47 @@
 \begin{table}
 \centering
 \begin{talltblr}[         %% tabularray outer open
-caption={Diagnostics per study, N and method, pooled over conditions (Simulation V: over mu). Ties: covariates tied at the best permutation p, broken by the larger statistic; significant: Bonferroni p at most alpha. Changed: the larger-statistic rule chose another covariate than the first tied one in column order. Asymptotic LR refit: the score p was 0, so semtree refitted the children and used a likelihood-ratio p. Failed node fits: node models that are missing, did not converge or are inadmissible; semtree's score path does not check convergence or admissibility, so such nodes are still tested and can split. In Simulation V the forced root split's children are fitted but never tested (max.depth = 1), so its failed node fits are untested children; failed root fits are reported separately. Redrawn replications: template fits that failed to converge or were inadmissible (SimDesign errors; shared by the methods); at N = 96 and in Simulation V (N = 100) these are almost all LGCM templates. Blank: not recorded in that run.},
+caption={Diagnostics per study, N and method, pooled over conditions (Simulation V: over mu). Ties: covariates tied at the best permutation p, broken by the larger statistic; significant: Bonferroni p at most alpha. Changed: the larger-statistic rule chose another covariate than the first tied one in column order. Asymptotic LR refit: the score p was 0, so semtree refitted the children and used a likelihood-ratio p. Failed node fits: node models that are missing, did not converge or are inadmissible; semtree's score path does not check convergence or admissibility, so such nodes are still tested and can split. In Simulation V the forced root split's children are fitted but never tested (max.depth = 1), so its failed node fits are untested children (they do not affect selection); for Simulation V the failed root fits are the relevant count. Redrawn replications: template fits that failed to converge or were inadmissible (SimDesign errors; shared by the methods); at N = 96 and in Simulation V (N = 100) these are almost all LGCM templates. Blank: not recorded in that run.},
 ]                     %% tabularray outer close
 {                     %% tabularray inner open
 colspec={Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]},
 hline{2}={1-17}{solid, black, 0.05em},
 hline{1}={1-17}{solid, black, 0.08em},
-hline{20}={1-17}{solid, black, 0.08em},
+hline{35}={1-17}{solid, black, 0.08em},
 }                     %% tabularray inner close
 Study & N & Method & Tie at root (percent) & Tie at significant root (percent) & Tie at any node (percent) & Tie at any significant node (percent) & Covariates per root tie & Splits changed by tie-break & Root p at 1/(B+1) (percent) & Asymptotic LR refit at root (percent) & Asymptotic LR refits (nodes) & Failed node fits & Trees with a failed node fit (percent) & Failed node fits that split & Failed root fits & Redrawn replications \\
+I & 96 & Asymptotic (strucchange) & 0.0 & 0.0 & 0.0 & 0.0 &  & 0 &  & 0.0 & 0 & 19 & 2.0 & 0 & 0 & 0 \\
+I & 96 & Permutation, quadratic & 0.1 & 0.0 & 0.1 & 0.0 & 2.00 & 0 & 0.0 &  &  & 19 & 2.0 & 0 & 0 & 0 \\
+I & 96 & Permutation, maximum & 0.1 & 0.0 & 0.1 & 0.0 & 2.00 & 0 & 0.2 &  &  & 13 & 1.2 & 1 & 0 & 0 \\
 I & 504 & Asymptotic (strucchange) & 0.0 & 0.0 & 0.0 & 0.0 &  & 0 &  & 0.0 & 0 & 4 &  & 0 &  & 0 \\
 I & 504 & Permutation, quadratic & 0.1 & 0.0 & 0.1 & 0.0 & 2.00 & 0 & 0.1 &  &  & 3 &  & 0 &  & 0 \\
 I & 504 & Permutation, maximum & 0.1 & 0.0 & 0.1 & 0.0 & 2.00 & 0 & 0.3 &  &  & 5 &  & 0 &  & 0 \\
 I & 1008 & Asymptotic (strucchange) & 0.0 & 0.0 & 0.0 & 0.0 &  & 0 &  & 0.0 & 0 & 0 &  & 0 &  & 0 \\
 I & 1008 & Permutation, quadratic & 0.0 & 0.0 & 0.0 & 0.0 &  & 0 & 0.6 &  &  & 0 &  & 0 &  & 0 \\
 I & 1008 & Permutation, maximum & 0.1 & 0.0 & 0.1 & 0.0 & 2.00 & 0 & 0.6 &  &  & 0 &  & 0 &  & 0 \\
+II & 96 & Asymptotic (strucchange) & 0.0 & 0.0 & 0.0 & 0.0 &  & 0 &  & 0.0 & 0 & 121 & 3.2 & 1 & 0 & 47 \\
+II & 96 & Permutation, quadratic & 0.1 & 0.0 & 0.1 & 0.0 & 2.00 & 0 & 0.0 &  &  & 119 & 3.0 & 1 & 0 & 47 \\
+II & 96 & Permutation, maximum & 0.1 & 0.0 & 0.1 & 0.0 & 2.00 & 0 & 0.3 &  &  & 111 & 2.8 & 1 & 0 & 47 \\
 II & 504 & Asymptotic (strucchange) & 0.0 & 0.0 & 0.0 & 0.0 &  & 0 &  & 0.2 & 7 & 25 &  & 0 &  & 0 \\
 II & 504 & Permutation, quadratic & 0.1 & 0.1 & 0.1 & 0.1 & 2.00 & 1 & 4.2 &  &  & 36 &  & 2 &  & 0 \\
 II & 504 & Permutation, maximum & 0.1 & 0.0 & 0.1 & 0.0 & 2.00 & 1 & 4.3 &  &  & 28 &  & 2 &  & 0 \\
 II & 1008 & Asymptotic (strucchange) & 0.0 & 0.0 & 0.0 & 0.0 &  & 0 &  & 2.6 & 93 & 24 &  & 1 &  & 0 \\
 II & 1008 & Permutation, quadratic & 0.0 & 0.0 & 0.1 & 0.0 &  & 0 & 25.4 &  &  & 27 &  & 1 &  & 0 \\
 II & 1008 & Permutation, maximum & 0.0 & 0.0 & 0.0 & 0.0 & 2.00 & 0 & 26.1 &  &  & 13 &  & 0 &  & 0 \\
+III & 96 & Asymptotic (strucchange) & 0.0 & 0.0 & 0.0 & 0.0 &  & 0 &  & 0.0 & 0 & 8 & 2.7 & 0 & 0 & 0 \\
+III & 96 & Permutation, quadratic & 0.0 & 0.0 & 0.0 & 0.0 &  & 0 & 2.3 &  &  & 10 & 2.7 & 1 & 0 & 0 \\
+III & 96 & Permutation, maximum & 0.0 & 0.0 & 0.0 & 0.0 &  & 0 & 2.3 &  &  & 8 & 2.0 & 1 & 0 & 0 \\
 III & 500 & Asymptotic (strucchange) & 0.0 & 0.0 & 0.0 & 0.0 &  & 0 &  & 0.0 & 0 & 0 &  & 0 &  & 0 \\
 III & 500 & Permutation, quadratic & 0.0 & 0.0 & 0.0 & 0.0 &  & 0 & 29.0 &  &  & 0 &  & 0 &  & 0 \\
 III & 500 & Permutation, maximum & 0.0 & 0.0 & 0.0 & 0.0 &  & 0 & 39.7 &  &  & 0 &  & 0 &  & 0 \\
+IV & 96 & Asymptotic (strucchange) & 0.0 & 0.0 & 0.0 & 0.0 &  & 0 &  & 0.0 & 0 & 8 & 1.3 & 0 & 0 & 0 \\
+IV & 96 & Permutation, quadratic & 0.0 & 0.0 & 0.0 & 0.0 &  & 0 & 0.5 &  &  & 10 & 1.7 & 0 & 0 & 0 \\
+IV & 96 & Permutation, maximum & 0.0 & 0.0 & 0.0 & 0.0 &  & 0 & 0.3 &  &  & 3 & 0.5 & 0 & 0 & 0 \\
 IV & 500 & Asymptotic (strucchange) & 0.0 & 0.0 & 0.0 & 0.0 &  & 0 &  & 0.0 & 0 & 2 &  & 0 &  & 0 \\
 IV & 500 & Permutation, quadratic & 0.0 & 0.0 & 0.0 & 0.0 &  & 0 & 18.2 &  &  & 2 &  & 0 &  & 0 \\
 IV & 500 & Permutation, maximum & 0.0 & 0.0 & 0.0 & 0.0 &  & 0 & 35.7 &  &  & 3 &  & 0 &  & 0 \\
+V & 100 & Asymptotic (strucchange) & 0.0 & 0.0 & 0.0 & 0.0 &  & 0 &  & 0.0 & 0 & 3620 & 25.4 & 0 & 0 & 228 \\
+V & 100 & Permutation, quadratic & 0.3 & 0.1 & 0.3 & 0.1 & 2.00 & 8 & 28.7 &  &  & 3673 & 26.0 & 0 & 0 & 228 \\
+V & 100 & Permutation, maximum & 0.2 & 0.0 & 0.2 & 0.0 & 2.00 & 4 & 34.4 &  &  & 3345 & 23.0 & 0 & 0 & 228 \\
 \end{talltblr}
 \end{table}

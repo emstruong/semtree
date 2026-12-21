@@ -184,7 +184,7 @@ make_figures <- function(raw, out_dir) {
         caption = paste0(
           "mu = 0, n = 100, R = ",
           max(null$replications),
-          ". Bars: simultaneous 95 percent Goodman intervals; dashed: 1/6. ",
+          ". Bars: simultaneous 95 percent Goodman intervals; dashed: 1/6.\n",
           "X1-X4 continuous, X5 one digit (ties), X6 binary."
         )
       )) |>

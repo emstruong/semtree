@@ -4,34 +4,87 @@
 caption={SimDesign warnings per condition (counts); errors are replications that were redrawn. Simulation V grows its trees with alpha = 1 (forced split), so semtree's warning about permutation ties at a node that can split fires for every tie there: these warnings are expected and harmless (ties are counted from the trees, Table 9).},
 ]                     %% tabularray outer close
 {                     %% tabularray inner open
-colspec={Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]},
-hline{2}={1-12}{solid, black, 0.05em},
-hline{1}={1-12}{solid, black, 0.08em},
-hline{23}={1-12}{solid, black, 0.08em},
+colspec={Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]},
+hline{2}={1-21}{solid, black, 0.05em},
+hline{1}={1-21}{solid, black, 0.08em},
+hline{75}={1-21}{solid, black, 0.08em},
 }                     %% tabularray inner close
-study & N & n\_noise & noise\_level & effect & cut\_location & covariate\_level & noise & focus & difference & constraint & WARNING:  Warning in NULL : lavaan->lav\_object\_post\_check():  
+study & N & n\_noise & noise\_level & effect & cut\_location & covariate\_level & noise & focus & difference & constraint & mu & WARNING:  Warning in NULL : lavaan->lav\_object\_post\_check():  
    covariance matrix of latent variables is not positive definite in group 1; 
-   use lavInspect(fi \\
-II & 504 &  &  & random\_effects & 1/3 & continuous & FALSE &  &  &  & 2 \\
-II & 504 &  &  & fixed\_slope & 1/6 & continuous & FALSE &  &  &  & 4 \\
-II & 504 &  &  & random\_effects & 1/6 & continuous & FALSE &  &  &  & 3 \\
-II & 1008 &  &  & random\_effects & 1/6 & continuous & FALSE &  &  &  & 2 \\
-II & 504 &  &  & random\_effects & 1/3 & ordinal & FALSE &  &  &  & 2 \\
-II & 504 &  &  & fixed\_slope & 1/6 & ordinal & FALSE &  &  &  & 3 \\
-II & 504 &  &  & random\_effects & 1/6 & ordinal & FALSE &  &  &  & 2 \\
-II & 1008 &  &  & random\_effects & 1/6 & ordinal & FALSE &  &  &  & 2 \\
-II & 504 &  &  & random\_effects & 1/3 & dichotomous & FALSE &  &  &  & 1 \\
-II & 504 &  &  & fixed\_slope & 1/6 & dichotomous & FALSE &  &  &  & 3 \\
-II & 504 &  &  & random\_effects & 1/6 & dichotomous & FALSE &  &  &  & 1 \\
-II & 1008 &  &  & random\_effects & 1/6 & dichotomous & FALSE &  &  &  & 1 \\
-II & 504 &  &  & random\_effects & 1/3 & continuous & TRUE &  &  &  & 1 \\
-II & 504 &  &  & fixed\_slope & 1/6 & continuous & TRUE &  &  &  & 4 \\
-II & 504 &  &  & random\_effects & 1/6 & continuous & TRUE &  &  &  & 3 \\
-II & 1008 &  &  & random\_effects & 1/6 & continuous & TRUE &  &  &  & 1 \\
-II & 504 &  &  & random\_effects & 1/3 & ordinal & TRUE &  &  &  & 1 \\
-II & 504 &  &  & fixed\_slope & 1/6 & ordinal & TRUE &  &  &  & 4 \\
-II & 504 &  &  & random\_effects & 1/6 & ordinal & TRUE &  &  &  & 3 \\
-II & 504 &  &  & fixed\_slope & 1/6 & dichotomous & TRUE &  &  &  & 3 \\
-II & 504 &  &  & random\_effects & 1/6 & dichotomous & TRUE &  &  &  & 3 \\
+   use lavInspect(fi & WARNING:  Warning in NULL : Permutation score tests tied at the best p-value: noise3 (p = 0.02503, statistic = 17.88), noise5 (p = 0.02503, statistic = 18.12).  & WARNING:  Warning in NULL : lavaan->lav\_object\_post\_check():  
+   some estimated lv variances are negative & WARNING:  Warning in NULL : Permutation score tests tied at the best p-value: X1 (p = 0.005005, statistic = 23.97), X2 (p = 0.005005, statistic = 24.04). Select & WARNING:  Warning in NULL : Permutation score tests tied at the best p-value: X1 (p = 0.1091, statistic = 16.1), X6 (p = 0.1091, statistic = 10.09). Selected by & WARNING:  Warning in NULL : Permutation score tests tied at the best p-value: X2 (p = 0.01902, statistic = 3.636), X6 (p = 0.01902, statistic = 2.834). Selected & WARNING:  Warning in NULL : Permutation score tests tied at the best p-value: X2 (p = 0.3253, statistic = 12.52), X4 (p = 0.3253, statistic = 12.86). Selected b & WARNING:  Warning in NULL : Permutation score tests tied at the best p-value: X4 (p = 0.5626, statistic = 2.44), X6 (p = 0.5626, statistic = 1.525). Selected by & WARNING:  Warning in NULL : Permutation score tests tied at the best p-value: X3 (p = 0.2042, statistic = 2.927), X5 (p = 0.2042, statistic = 2.549). Selected b \\
+II & 504 &  &  & random\_effects & 1/3 & continuous & FALSE &  &  &  &  & 2 &  &  &  &  &  &  &  &  \\
+II & 504 &  &  & fixed\_slope & 1/6 & continuous & FALSE &  &  &  &  & 4 &  &  &  &  &  &  &  &  \\
+II & 504 &  &  & random\_effects & 1/6 & continuous & FALSE &  &  &  &  & 3 &  &  &  &  &  &  &  &  \\
+II & 1008 &  &  & random\_effects & 1/6 & continuous & FALSE &  &  &  &  & 2 &  &  &  &  &  &  &  &  \\
+II & 504 &  &  & random\_effects & 1/3 & ordinal & FALSE &  &  &  &  & 2 &  &  &  &  &  &  &  &  \\
+II & 504 &  &  & fixed\_slope & 1/6 & ordinal & FALSE &  &  &  &  & 3 &  &  &  &  &  &  &  &  \\
+II & 504 &  &  & random\_effects & 1/6 & ordinal & FALSE &  &  &  &  & 2 &  &  &  &  &  &  &  &  \\
+II & 1008 &  &  & random\_effects & 1/6 & ordinal & FALSE &  &  &  &  & 2 &  &  &  &  &  &  &  &  \\
+II & 504 &  &  & random\_effects & 1/3 & dichotomous & FALSE &  &  &  &  & 1 &  &  &  &  &  &  &  &  \\
+II & 504 &  &  & fixed\_slope & 1/6 & dichotomous & FALSE &  &  &  &  & 3 &  &  &  &  &  &  &  &  \\
+II & 504 &  &  & random\_effects & 1/6 & dichotomous & FALSE &  &  &  &  & 1 &  &  &  &  &  &  &  &  \\
+II & 1008 &  &  & random\_effects & 1/6 & dichotomous & FALSE &  &  &  &  & 1 &  &  &  &  &  &  &  &  \\
+II & 504 &  &  & random\_effects & 1/3 & continuous & TRUE &  &  &  &  & 1 &  &  &  &  &  &  &  &  \\
+II & 504 &  &  & fixed\_slope & 1/6 & continuous & TRUE &  &  &  &  & 4 &  &  &  &  &  &  &  &  \\
+II & 504 &  &  & random\_effects & 1/6 & continuous & TRUE &  &  &  &  & 3 &  &  &  &  &  &  &  &  \\
+II & 1008 &  &  & random\_effects & 1/6 & continuous & TRUE &  &  &  &  & 1 &  &  &  &  &  &  &  &  \\
+II & 504 &  &  & random\_effects & 1/3 & ordinal & TRUE &  &  &  &  & 1 &  &  &  &  &  &  &  &  \\
+II & 504 &  &  & fixed\_slope & 1/6 & ordinal & TRUE &  &  &  &  & 4 &  &  &  &  &  &  &  &  \\
+II & 504 &  &  & random\_effects & 1/6 & ordinal & TRUE &  &  &  &  & 3 &  &  &  &  &  &  &  &  \\
+II & 504 &  &  & fixed\_slope & 1/6 & dichotomous & TRUE &  &  &  &  & 3 &  &  &  &  &  &  &  &  \\
+II & 504 &  &  & random\_effects & 1/6 & dichotomous & TRUE &  &  &  &  & 3 &  &  &  &  &  &  &  &  \\
+I & 96 & 5 & ordinal &  &  &  &  &  &  &  &  & 0 & 1 & 0 & 0 & 0 & 0 & 0 & 0 & 0 \\
+II & 96 &  &  & fixed\_slope & 1/2 & continuous & FALSE &  &  &  &  & 15 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 \\
+II & 96 &  &  & random\_effects & 1/2 & continuous & FALSE &  &  &  &  & 15 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 \\
+II & 96 &  &  & fixed\_slope & 1/3 & continuous & FALSE &  &  &  &  & 22 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 \\
+II & 96 &  &  & random\_effects & 1/3 & continuous & FALSE &  &  &  &  & 23 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 \\
+II & 96 &  &  & fixed\_slope & 1/6 & continuous & FALSE &  &  &  &  & 31 & 0 & 7 & 0 & 0 & 0 & 0 & 0 & 0 \\
+II & 96 &  &  & random\_effects & 1/6 & continuous & FALSE &  &  &  &  & 30 & 0 & 6 & 0 & 0 & 0 & 0 & 0 & 0 \\
+II & 96 &  &  & fixed\_slope & 1/2 & ordinal & FALSE &  &  &  &  & 17 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 \\
+II & 96 &  &  & random\_effects & 1/2 & ordinal & FALSE &  &  &  &  & 16 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 \\
+II & 96 &  &  & fixed\_slope & 1/3 & ordinal & FALSE &  &  &  &  & 23 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 \\
+II & 96 &  &  & random\_effects & 1/3 & ordinal & FALSE &  &  &  &  & 23 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 \\
+II & 96 &  &  & fixed\_slope & 1/6 & ordinal & FALSE &  &  &  &  & 30 & 0 & 7 & 0 & 0 & 0 & 0 & 0 & 0 \\
+II & 96 &  &  & random\_effects & 1/6 & ordinal & FALSE &  &  &  &  & 28 & 0 & 7 & 0 & 0 & 0 & 0 & 0 & 0 \\
+II & 96 &  &  & fixed\_slope & 1/2 & dichotomous & FALSE &  &  &  &  & 18 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 \\
+II & 96 &  &  & random\_effects & 1/2 & dichotomous & FALSE &  &  &  &  & 18 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 \\
+II & 96 &  &  & fixed\_slope & 1/3 & dichotomous & FALSE &  &  &  &  & 24 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 \\
+II & 96 &  &  & random\_effects & 1/3 & dichotomous & FALSE &  &  &  &  & 23 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 \\
+II & 96 &  &  & fixed\_slope & 1/6 & dichotomous & FALSE &  &  &  &  & 31 & 0 & 7 & 0 & 0 & 0 & 0 & 0 & 0 \\
+II & 96 &  &  & random\_effects & 1/6 & dichotomous & FALSE &  &  &  &  & 28 & 0 & 8 & 0 & 0 & 0 & 0 & 0 & 0 \\
+II & 96 &  &  & fixed\_slope & 1/2 & continuous & TRUE &  &  &  &  & 21 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 \\
+II & 96 &  &  & random\_effects & 1/2 & continuous & TRUE &  &  &  &  & 19 & 0 & 1 & 0 & 0 & 0 & 0 & 0 & 0 \\
+II & 96 &  &  & fixed\_slope & 1/3 & continuous & TRUE &  &  &  &  & 23 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 \\
+II & 96 &  &  & random\_effects & 1/3 & continuous & TRUE &  &  &  &  & 22 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 \\
+II & 96 &  &  & fixed\_slope & 1/6 & continuous & TRUE &  &  &  &  & 31 & 0 & 7 & 0 & 0 & 0 & 0 & 0 & 0 \\
+II & 96 &  &  & random\_effects & 1/6 & continuous & TRUE &  &  &  &  & 29 & 0 & 8 & 0 & 0 & 0 & 0 & 0 & 0 \\
+II & 96 &  &  & fixed\_slope & 1/2 & ordinal & TRUE &  &  &  &  & 21 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 \\
+II & 96 &  &  & random\_effects & 1/2 & ordinal & TRUE &  &  &  &  & 19 & 0 & 1 & 0 & 0 & 0 & 0 & 0 & 0 \\
+II & 96 &  &  & fixed\_slope & 1/3 & ordinal & TRUE &  &  &  &  & 21 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 \\
+II & 96 &  &  & random\_effects & 1/3 & ordinal & TRUE &  &  &  &  & 21 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 \\
+II & 96 &  &  & fixed\_slope & 1/6 & ordinal & TRUE &  &  &  &  & 31 & 0 & 7 & 0 & 0 & 0 & 0 & 0 & 0 \\
+II & 96 &  &  & random\_effects & 1/6 & ordinal & TRUE &  &  &  &  & 29 & 0 & 8 & 0 & 0 & 0 & 0 & 0 & 0 \\
+II & 96 &  &  & fixed\_slope & 1/2 & dichotomous & TRUE &  &  &  &  & 23 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 \\
+II & 96 &  &  & random\_effects & 1/2 & dichotomous & TRUE &  &  &  &  & 21 & 0 & 1 & 0 & 0 & 0 & 0 & 0 & 0 \\
+II & 96 &  &  & fixed\_slope & 1/3 & dichotomous & TRUE &  &  &  &  & 21 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 \\
+II & 96 &  &  & random\_effects & 1/3 & dichotomous & TRUE &  &  &  &  & 22 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 \\
+II & 96 &  &  & fixed\_slope & 1/6 & dichotomous & TRUE &  &  &  &  & 31 & 0 & 7 & 0 & 0 & 0 & 0 & 0 & 0 \\
+II & 96 &  &  & random\_effects & 1/6 & dichotomous & TRUE &  &  &  &  & 29 & 0 & 7 & 0 & 0 & 0 & 0 & 0 & 0 \\
+V & 100 &  &  &  &  &  &  &  &  &  & 0 & 0 & 0 & 0 & 5 & 14 & 6 & 4 & 1 & 0 \\
+V & 100 &  &  &  &  &  &  &  &  &  & 0.1 & 0 & 0 & 0 & 0 & 3 & 1 & 0 & 0 & 0 \\
+V & 100 &  &  &  &  &  &  &  &  &  & 0.2 & 0 & 0 & 0 & 0 & 0 & 2 & 1 & 0 & 1 \\
+V & 100 &  &  &  &  &  &  &  &  &  & 0.3 & 0 & 0 & 0 & 2 & 1 & 0 & 0 & 0 & 0 \\
+V & 100 &  &  &  &  &  &  &  &  &  & 0.4 & 0 & 0 & 0 & 1 & 0 & 2 & 0 & 0 & 0 \\
+V & 100 &  &  &  &  &  &  &  &  &  & 0.5 & 0 & 0 & 0 & 2 & 2 & 0 & 0 & 0 & 0 \\
+V & 100 &  &  &  &  &  &  &  &  &  & 0.6 & 0 & 0 & 0 & 1 & 1 & 0 & 0 & 0 & 0 \\
+V & 100 &  &  &  &  &  &  &  &  &  & 0.7 & 0 & 0 & 0 & 1 & 0 & 1 & 0 & 0 & 0 \\
+V & 100 &  &  &  &  &  &  &  &  &  & 0.8 & 0 & 0 & 0 & 0 & 1 & 0 & 1 & 0 & 0 \\
+V & 100 &  &  &  &  &  &  &  &  &  & 0.9 & 0 & 0 & 0 & 2 & 1 & 1 & 0 & 0 & 0 \\
+V & 100 &  &  &  &  &  &  &  &  &  & 1 & 0 & 0 & 0 & 1 & 0 & 2 & 0 & 0 & 0 \\
+V & 100 &  &  &  &  &  &  &  &  &  & 1.25 & 0 & 0 & 0 & 2 & 0 & 0 & 0 & 0 & 0 \\
+V & 100 &  &  &  &  &  &  &  &  &  & 1.5 & 0 & 0 & 0 & 2 & 0 & 1 & 0 & 0 & 0 \\
+V & 100 &  &  &  &  &  &  &  &  &  & 1.75 & 0 & 0 & 0 & 0 & 1 & 0 & 0 & 0 & 0 \\
+V & 100 &  &  &  &  &  &  &  &  &  & 2 & 0 & 0 & 0 & 0 & 1 & 0 & 0 & 0 & 0 \\
 \end{talltblr}
 \end{table}

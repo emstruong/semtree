@@ -107,13 +107,21 @@ with 16 cores per task and a 2.25 h target it gives:
 At R = 2,000 the Monte Carlo SE of a 5 percent type I error rate is about
 0.49 percentage points, and of a power estimate at most 1.1 points.
 
-**Rows 100-168 (estimate until stage `timing_added` has run).** Sim V's
-null row costs about 17 core-hours (10,000 replications, each with 18
-extra single-covariate trees), its 14 grid rows about 17 (2000 x about
-2.2 s each), the 54 N = 96 rows about 60: about 94 core-hours, 120 with
-the 1.25x safety factor. With rows 1-99 (304) the full run needs about
-**425 core-hours, about 12-13 array tasks of 16 cores x 2.25 h: two waves
-at `%12`** (one wave at `%16`, if the allocation allows 256 cores).
+**Rows 100-168 (stage `timing_added`, 2026-12-21, commit 3c0b09f, R = 5,
+B = 9999).** One replication of the 54 N = 96 rows costs 58.7
+core-seconds, Sim V's null row 4.4 s (with its 18 single-covariate
+trees) and its 14 grid rows 27.1 s together; peak heap 304-402 MB per
+worker. At the full replications (2000 per row, 10,000 for Sim V's null
+row) that is 32.6 + 12.3 + 15.0 = 60 core-hours, 75 with the 1.25x
+safety factor. `plan-array.R` over all 168 rows:
+
+| Replications per row | core-hours (incl. 1.25x) | array tasks of 16 cores | wall |
+|---|---|---|---|
+| 1,000 (Sim V null 10,000) | 197 | 6 | one wave, <= 2.25 h per task plus queueing |
+| **2,000 (Sim V null 10,000; default)** | **379** | **11** | **one wave at `%12`** |
+
+10,000 replications for the 14 Sim V grid rows (as Hothorn) would add
+about 75 core-hours (about 2 more tasks).
 
 ## Memory
 
