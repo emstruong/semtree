@@ -74,7 +74,7 @@ asymptotic_selection <- function(n) {
   tree <- grow_tree(template, dat, control, semtree::semtree.constraints())
   c(
     selected = match(tree$result$name.max, paste0("X", 1:6)),
-    significant = tree$p <= sim_alpha
+    significant = tree$p <= sim_alpha()
   )
 }
 
@@ -140,7 +140,7 @@ forced_equivalence <- function(i) {
           tree_usual$result$name.max
         ),
         same_p = isTRUE(all.equal(tree_forced$p, tree_usual$p)),
-        same_decision = (tree_forced$p <= sim_alpha) ==
+        same_decision = (tree_forced$p <= sim_alpha()) ==
           !isTRUE(tree_usual$caption == "TERMINAL")
       )
     }) |>

@@ -64,6 +64,11 @@ replications_long <- function(results) {
 # so they travel along as attributes (read by replications_long() and
 # tables.R).
 merge_results <- function(old, new) {
+  # not idempotent: merging rows that are already in `old` would duplicate
+  # them, so refuse that
+  shared <- intersect(design_columns, intersect(names(old), names(new)))
+  design_key <- function(results) do.call(paste, c(results[shared], sep = "|"))
+  stopifnot(!any(design_key(new) %in% design_key(old)))
   stored <- function(results, type) {
     attr(results, type) %||% SimDesign::SimExtract(results, type)
   }

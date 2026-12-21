@@ -33,7 +33,10 @@ make_figures <- function(raw, out_dir) {
       ) +
       geom_hline(yintercept = 5, linetype = "dashed") +
       geom_pointrange(
-        aes(ymin = split - 1.96 * split_se, ymax = split + 1.96 * split_se),
+        aes(
+          ymin = pmax(split - 1.96 * split_se, 0),
+          ymax = pmin(split + 1.96 * split_se, 100)
+        ),
         position = dodge
       ) +
       facet_grid(noise_level ~ N, labeller = label_both) +
@@ -224,7 +227,10 @@ make_figures <- function(raw, out_dir) {
       geom_line(position = step, na.rm = TRUE) +
       geom_point(position = step, na.rm = TRUE) +
       geom_errorbar(
-        aes(ymin = estimate - 1.96 * se, ymax = estimate + 1.96 * se),
+        aes(
+          ymin = pmax(estimate - 1.96 * se, 0),
+          ymax = pmin(estimate + 1.96 * se, 1)
+        ),
         width = 0,
         position = step,
         na.rm = TRUE

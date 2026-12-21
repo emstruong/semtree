@@ -10,8 +10,11 @@ library(SimDesign)
 sim_methods <- c("asymptotic", "quadratic", "maximum")
 
 # significance level of every outcome; Simulation V grows its trees with
-# alpha = 1 (forced split) and applies this level afterwards
-sim_alpha <- 0.05
+# alpha = 1 (forced split) and applies this level afterwards. A function,
+# not a constant: runArraySimulation(parallel = TRUE) exports the functions
+# of the global environment to its PSOCK workers but not plain objects, so
+# a constant would be missing in Analyse on the HPC path
+sim_alpha <- function() 0.05
 
 # The three methods compared, all with Bonferroni across covariates. They are
 # grown on the SAME data set and the SAME template fit in every replication,
@@ -30,7 +33,7 @@ tree_controls <- function(nresample, forced = FALSE) {
   common <- list(
     method = "score",
     bonferroni = TRUE,
-    alpha = if (forced) 1 else sim_alpha,
+    alpha = if (forced) 1 else sim_alpha(),
     min.N = 20,
     min.bucket = 10,
     max.depth = if (forced) 1 else NA,
@@ -518,9 +521,9 @@ tree_outcomes <- function(tree, dat, truth, condition, control) {
   splits <- nodes[nodes$split, , drop = FALSE]
   informative <- truth$informative
   permutation <- identical(control$score.test, "permutation")
-  # the root's Bonferroni p at sim_alpha: equals `split` in Sims I-IV; in
+  # the root's Bonferroni p at sim_alpha(): equals `split` in Sims I-IV; in
   # Simulation V (forced split) it is the alpha = .05 decision
-  root_sig <- isTRUE(root$p <= sim_alpha)
+  root_sig <- isTRUE(root$p <= sim_alpha())
   c(
     split = root$split, # type I error (Sim I) or power (Sims III, IV)
     informative_any = isTRUE(informative %in% splits$covariate), # Sim II power
@@ -544,11 +547,11 @@ tree_outcomes <- function(tree, dat, truth, condition, control) {
     depth = max(nodes$depth),
     ties_root = root$n_ties,
     # a tie at a significant root: Bonferroni p <= alpha (raw p <= alpha/k)
-    # (sim_alpha, not control$alpha, which is 1 in Simulation V)
+    # (sim_alpha(), not control$alpha, which is 1 in Simulation V)
     ties_root_sig = root$n_ties > 0 && root_sig,
     ties_nodes = sum(nodes$n_ties > 0),
     ties_nodes_sig = sum(
-      nodes$n_ties > 0 & nodes$p <= sim_alpha,
+      nodes$n_ties > 0 & nodes$p <= sim_alpha(),
       na.rm = TRUE
     ),
     # splits where the larger-statistic rule chose another covariate than
@@ -684,9 +687,10 @@ covariate_p_values <- function(condition, template, dat, truth, control) {
 }
 
 # TRUE if the forced selection is the covariate with the smallest
-# single-covariate p (NA without p-values)
+# single-covariate p (NA without p-values or without a forced selection,
+# so that a missing split is not counted as a mismatch)
 selection_matches <- function(outcomes, p_cov) {
-  if (all(is.na(p_cov))) {
+  if (all(is.na(p_cov)) || is.na(outcomes[["selected"]])) {
     return(NA)
   }
   isTRUE(outcomes[["selected"]] == which.min(p_cov))
@@ -838,7 +842,7 @@ summarise_method <- function(results, method) {
 selection_summary <- function(selected, k = 6) {
   labels <- seq_len(k)
   if (all(is.na(selected))) {
-    names <- c(
+    columns <- c(
       paste0("sel_n_", labels),
       "sel_none",
       paste0("select_X", labels),
@@ -847,7 +851,7 @@ selection_summary <- function(selected, k = 6) {
       "gof_chisq",
       "gof_p"
     )
-    return(rep(NA_real_, length(names)) |> stats::setNames(names))
+    return(rep(NA_real_, length(columns)) |> stats::setNames(columns))
   }
   counts <- tabulate(selected[!is.na(selected)], nbins = k)
   total <- sum(counts)

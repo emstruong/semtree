@@ -5,6 +5,7 @@
 | `plan-array.R` | login node, once | reads the per-row timing of stage T (`simulation/results/pilot-timing.csv`, all 168 rows), splits slow rows and packs cheap ones into ~2.25 h tasks of 16 cores; writes `array-plan.rds`, prints the `--array` range |
 | `sim-array.slurm` | `sbatch` | one 3 h task: loads R, one BLAS thread per worker, runs `run-array.R` |
 | `run-array.R` | inside each task | `SimDesign::runArraySimulation()` on this task's rows, B = 9999, `max_time = "02:40:00"` |
+| `check-array.R` | this container or the login node, before sbatch | runs `runArraySimulation(parallel = TRUE)` as `run-array.R` does on one row per study x N (R = 2, B = 99, 2 cores) and stops unless every row has all its replications |
 | `collect.R` | login node, at the end | `SimCheck()`, then `SimCollect(summarise = Summarise)` (re-summarises the stored replications) into `simulation/results/sim-results.rds` |
 
 Steps (from the repository root):
@@ -24,12 +25,21 @@ Steps (from the repository root):
    `Rscript simulation/run-pilot.R timing_added` (rows 100-168, merged into
    the same file). `plan-array.R` stops unless the file has every row
    1-168.
-4. Before the first submission, fix `--cpus-per-task` (16), `iseed`
+4. Check the PSOCK path locally:
+   `Rscript simulation/hpc/check-array.R /abs/path/semtree-sim-lib`
+   (about a minute). The pilot runs with `parallel = "future"`, which
+   finds globals by itself; `runArraySimulation(parallel = TRUE)` exports
+   only the functions of the global environment to its workers, so a
+   plain object used in `Analyse()` (such as a constant `sim_alpha`) makes
+   every replication fail there, and SimDesign may then write NA
+   placeholders while the job exits 0. Constants used inside `Analyse()`
+   are therefore functions (`sim_alpha()`) or `fixed_objects`.
+5. Before the first submission, fix `--cpus-per-task` (16), `iseed`
    (`run-array.R`) and `array-plan.rds`; none of them may change
    afterwards.
-5. `Rscript simulation/hpc/plan-array.R`, `mkdir -p logs`, then the printed
+6. `Rscript simulation/hpc/plan-array.R`, `mkdir -p logs`, then the printed
    `sbatch --array=1-<n>%12 simulation/hpc/sim-array.slurm`.
-6. `Rscript simulation/hpc/collect.R`; resubmit only the array IDs that
+7. `Rscript simulation/hpc/collect.R`; resubmit only the array IDs that
    `SimCheck()` reports as incomplete. The output directory
    (`$SCRATCH/semtree_sim/`, including `$SCRATCH` itself) must not contain a `-`: `SimCheck()` takes
    the file name stem as everything before the first `-` of the path. A

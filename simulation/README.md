@@ -30,7 +30,7 @@ The paper's likelihood-ratio methods (naive, fair, maxLR) are not rerun.
 | `check-sim5-mechanism.R` | Sim V mechanisms: supLM calibration at n = 100 / 1000 / 10,000, the asymptotic null selection at n = 100 vs 1000, alpha = 1 vs .05 equivalence, trimming windows and X5's cuts |
 | `sim-results.R` | reshapes SimDesign output to one row per condition (or replication) and method |
 | `tables.R`, `figures.R` | tinytable (HTML + LaTeX) and ggplot2 (PDF + PNG) into `results/tables/` and `results/figures/` |
-| `hpc/` | SLURM job array for the full run (see `hpc/README.md`) |
+| `hpc/` | SLURM job array for the full run (see `hpc/README.md`); `hpc/check-array.R` checks the `runArraySimulation(parallel = TRUE)` path locally |
 
 Run everything from the repository root, with the branch installed into a
 library the SimDesign workers see (no `load_all()`; the path must be
@@ -54,7 +54,8 @@ Rscript simulation/tables.R && Rscript simulation/figures.R
 `pilot_added` merges its results with `pilot-summary.rds` into
 `pilot-all-summary.rds`, which `tables.R` and `figures.R` read when it
 exists. A second argument runs a subset of a stage's rows, e.g.
-`Rscript simulation/run-pilot.R smoke 100:168` (outputs named
+`Rscript simulation/run-pilot.R smoke 100:168` or `... smoke 19,150:152`
+(comma-separated integers and ranges; outputs named
 `smoke_rows100to168`).
 
 `tables.R` and `figures.R` take an optional input file and output
@@ -114,10 +115,14 @@ is positions floor(.15 x 96) = 14 to floor(.85 x 96) = 81 (68 cuts;
 `min.bucket = 10` does not bind at the root), and in children of 21-30
 cases min.bucket = 10 leaves only 2-11 cuts. Sims III / IV group sizes are
 `sum(z <= 0)` ~ Binomial(96, .5). The MG baseline with 16-case groups at
-cut 1/6 is inadmissible (lavaan `post.check`) in about 30 percent of the
-draws; it is still used (the rule is unchanged: only a non-converged
-baseline gives NA) and counted (`mg_inadmissible`, Table 4). A failed
-LGCM template at N = 96 is redrawn (a few percent).
+cut 1/6 is inadmissible (lavaan `post.check`) in about 35 percent of the
+draws, and in about 20-25 percent at cuts 1/2 and 1/3 (review check, 200
+draws per row among admissible templates); it is still used (the rule is
+unchanged: only a non-converged baseline gives NA, so `mg_power` includes
+the inadmissible fits) and counted (`mg_inadmissible`, Table 4). A failed
+LGCM template at N = 96 is redrawn: 2.0-4.5 percent of draws in Sims I and
+II (highest in the Sim II rows with cut 1/6); the CFA template of Sims III
+and IV failed in 0 of 200 draws per row.
 
 **Simulation V (rows 154-168; Hothorn et al., 2006).** n = 100 cases and
 six mutually independent covariates: X1, X2, X3, X4 ~ U[0, 1] numeric;
@@ -175,6 +180,15 @@ binary factor. Decisions:
   full run; 5000 and 500 in the pilot.
 - A non-converged or inadmissible template (about 2-3 percent at n = 100)
   is redrawn; results are conditional on an admissible template.
+- **Untested children.** A forced tree (`max.depth = 1`) still fits its two
+  children, but never tests them. Their fits fail often at n = 100 (about
+  20 percent of children, so about 40 percent of trees have a failed node
+  in a review run, equally for the three methods). Selection is not
+  affected: the root is chosen before the children are fitted, and the
+  root never failed. In Table 9, study V's `failed_nodes` and `failed_any`
+  therefore count untested children; `failed_root` is the relevant count
+  for Simulation V. The child fits are wasted work (part of Sim V's cost),
+  but avoiding them would need a package change.
 
 **Deviations from Hothorn et al. (2006)**: X4 complete; trimming
 `from = .15` and `min.bucket = 10` (ctree used 1 percent and 20 cases);
@@ -563,9 +577,15 @@ predicts; see Table 10.
   wall on 4 cores) and merges with `pilot-summary.rds` into
   `pilot-all-summary.rds` (`merge_results()`: `rbind()` fills the new
   columns with NA for the old rows; the stored replications, errors and
-  warnings travel as attributes, as `rbind()` drops them). Stage
-  `timing_added` (rows 100-168, R = 5, B = 9999) merges its rows into
-  `pilot-timing.csv`, which `plan-array.R` needs for all 168 rows.
+  warnings travel as attributes, as `rbind()` drops them; it refuses to
+  merge rows that are already in the first result, so merging twice
+  cannot duplicate rows). Stages `timing` (rows 1-99) and `timing_added`
+  (rows 100-168, R = 5, B = 9999) each replace their own rows in
+  `pilot-timing.csv` and keep the other's, so they can run in either
+  order; `plan-array.R` needs all 168 rows.
+- The pilot cannot catch a global object that PSOCK workers do not see
+  (see `hpc/README.md`, step 4); `hpc/check-array.R` runs the HPC path
+  locally.
 - The pilot uses `parallel = "future"` with `plan(multisession)`: every
   replication has its own stream, so results are identical for any number
   of workers (checked for 1, 2 and 3).
@@ -662,11 +682,36 @@ Hothorn's setting; Simulation V is built to show whether and why.
   replications; X1-X5 0.152-0.180 in a 3000-replication run). Bonferroni
   over k = 6 with b/B p-values is slightly liberal at B = 999 (type I error
   5.3-5.9 percent in the prototypes; section 3); this is reported, not a
-  defect.
-- **Small n.** All of this is a small-sample effect of the asymptotic
-  approximations; the N = 96 condition of Simulation I shows the same
-  direction (the asymptotic maxLM / maxLMo arms are predicted to be
-  conservative there).
+  defect. With p = b/B, P(p <= .05/6) = 9/1000 = .009 instead of .0083,
+  so the familywise rate is about 1 - (1 - .009)^6 = .053; at B = 9999 it
+  is 84/10,000 per covariate, about .049 familywise. For this reason alone
+  the pilot's (B = 999) paired power differences near the null favour the
+  permutation arms by about 0.3-0.7 points; the full run (B = 9999)
+  removes this.
+- **Small n, and what does not go away with n.** The two asymptotic
+  departures behave differently:
+  - The over-selection of the binary X6 is a small-sample effect: the
+    supLM approximation is conservative in the bulk at n = 100 but close
+    at n = 1000 (step 1), and X6's excess shrinks to within its interval
+    at n = 1000 (step 2). The N = 96 condition of Simulation I shows the
+    same direction (the asymptotic maxLM / maxLMo arms are predicted to be
+    conservative there).
+  - The under-selection of X5 is a feature of the tie handling and does
+    not vanish with n: step 2 gives 13.9 percent at n = 100 and 14.3
+    percent at n = 1000 (about 2.9 SE below 1/6; gof p = .011 at
+    n = 1000). `sctest_continuous()` narrows `to` only when the argmax
+    falls at or beyond the tie run that straddles .85, and then
+    recomputes the p-value on the narrower window. That re-windowing
+    depends on the data and removes large maxima, so X5's p is
+    conservative in its lower tail, the tail that decides the forced
+    selection. Only the `to` side is corrected; the `from` side still
+    evaluates positions inside tie runs. A direct check (Brownian-bridge
+    scores with q = 6 passed through `semtree:::sctest_continuous()`,
+    3000 replications) gave P(p <= .05) of .043 (continuous) vs .037 (X5)
+    at n = 100 and .056 vs .048 at n = 1000, with P(p <= .5) equal at
+    n = 1000 (.475 each); the n = 1000 gap alone is only about 1.5 SE, but
+    together with step 2 it points to a persistent lower-tail
+    conservatism for tied covariates.
 - **Consequence under the alternative.** The asymptotic preference for a
   binary covariate also flatters the asymptotic P(X6 | root split) curve
   in Hothorn's alternative, where X6 is the informative covariate (Table
@@ -686,6 +731,10 @@ the template redraws. Children with 21-30 cases are still tested
 (`min.N = 20`), but `min.bucket = 10` leaves only 2-11 cut positions in
 them, so maxLM's supLM approximation is far from its asymptotic regime
 there. The MG baseline at cut 1/6 rests on a 16-case group and is
-inadmissible in about 30 percent of the draws (Table 4, `MG
-inadmissible`; still used, user decision). Sims III / IV group sizes are
+inadmissible in about 35 percent of the draws, and in about 20-25
+percent at cuts 1/2 and 1/3 (Table 4, `MG inadmissible`; still used, user
+decision, so `mg_power` includes the inadmissible fits). Sims III / IV group sizes are
 Binomial(96, .5).
+A failed LGCM template is redrawn in 2.0-4.5 percent of draws at N = 96
+(Sims I and II; Sim II's cut-1/6 rows highest); the CFA template of Sims
+III and IV practically never fails (0 of 200 per row in a review check).
