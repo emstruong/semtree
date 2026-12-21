@@ -2,7 +2,7 @@
 
 | File | Run where | What it does |
 |---|---|---|
-| `plan-array.R` | login node, once | reads the per-row timing of stage T (`simulation/results/pilot-timing.csv`), splits slow rows and packs cheap ones into ~2.25 h tasks of 16 cores; writes `array-plan.rds`, prints the `--array` range |
+| `plan-array.R` | login node, once | reads the per-row timing of stage T (`simulation/results/pilot-timing.csv`, all 168 rows), splits slow rows and packs cheap ones into ~2.25 h tasks of 16 cores; writes `array-plan.rds`, prints the `--array` range |
 | `sim-array.slurm` | `sbatch` | one 3 h task: loads R, one BLAS thread per worker, runs `run-array.R` |
 | `run-array.R` | inside each task | `SimDesign::runArraySimulation()` on this task's rows, B = 9999, `max_time = "02:40:00"` |
 | `collect.R` | login node, at the end | `SimCheck()`, then `SimCollect(summarise = Summarise)` (re-summarises the stored replications) into `simulation/results/sim-results.rds` |
@@ -20,10 +20,16 @@ Steps (from the repository root):
    `run-array.R`. Never change it afterwards.
 3. Measure the time per row (stage T, B = 9999, 5 replications), which
    writes `simulation/results/pilot-timing.csv`:
-   `Rscript simulation/run-pilot.R timing`.
-4. `Rscript simulation/hpc/plan-array.R`, `mkdir -p logs`, then the printed
+   `Rscript simulation/run-pilot.R timing` (rows 1-99) and
+   `Rscript simulation/run-pilot.R timing_added` (rows 100-168, merged into
+   the same file). `plan-array.R` stops unless the file has every row
+   1-168.
+4. Before the first submission, fix `--cpus-per-task` (16), `iseed`
+   (`run-array.R`) and `array-plan.rds`; none of them may change
+   afterwards.
+5. `Rscript simulation/hpc/plan-array.R`, `mkdir -p logs`, then the printed
    `sbatch --array=1-<n>%12 simulation/hpc/sim-array.slurm`.
-5. `Rscript simulation/hpc/collect.R`; resubmit only the array IDs that
+6. `Rscript simulation/hpc/collect.R`; resubmit only the array IDs that
    `SimCheck()` reports as incomplete. The output directory
    (`$SCRATCH/semtree_sim/`, including `$SCRATCH` itself) must not contain a `-`: `SimCheck()` takes
    the file name stem as everything before the first `-` of the path. A
@@ -44,6 +50,19 @@ between the first submission and a resubmission. The alternative is
 1-core tasks with `parallel = FALSE` in `run-array.R`, which removes the
 dependence entirely (and needs a larger `--array` throttle). The pilot
 (`run-pilot.R`, `parallel = "future"`) is worker-invariant.
+
+## Design and replications
+
+The Design has 168 rows: the paper's 99 (rows 1-99), the same conditions
+of Sims I-IV at N = 96 (rows 100-153) and Simulation V, the Hothorn et al.
+(2006) selection experiment, at 15 values of mu (rows 154-168).
+`plan-array.R` takes the replications per row from
+`replications_per_row(Design, 2000, 10000, 2000)`: 2000 per row, 10,000
+for Simulation V's null row (mu = 0, as Hothorn), and splits each row
+into chunks of whole replications that sum to that row's total.
+`run-array.R` and `collect.R` are unchanged; `collect.R` re-summarises
+with the current `Summarise()`, which adds Simulation V's selection
+summaries.
 
 ## Time
 
@@ -77,6 +96,14 @@ with 16 cores per task and a 2.25 h target it gives:
 
 At R = 2,000 the Monte Carlo SE of a 5 percent type I error rate is about
 0.49 percentage points, and of a power estimate at most 1.1 points.
+
+**Rows 100-168 (estimate until stage `timing_added` has run).** Sim V's
+null row costs about 17 core-hours (10,000 replications, each with 18
+extra single-covariate trees), its 14 grid rows about 17 (2000 x about
+2.2 s each), the 54 N = 96 rows about 60: about 94 core-hours, 120 with
+the 1.25x safety factor. With rows 1-99 (304) the full run needs about
+**425 core-hours, about 12-13 array tasks of 16 cores x 2.25 h: two waves
+at `%12`** (one wave at `%16`, if the allocation allows 256 cores).
 
 ## Memory
 

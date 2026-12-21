@@ -9,19 +9,31 @@ library(SimDesign)
 
 sim_methods <- c("asymptotic", "quadratic", "maximum")
 
+# significance level of every outcome; Simulation V grows its trees with
+# alpha = 1 (forced split) and applies this level afterwards
+sim_alpha <- 0.05
+
 # The three methods compared, all with Bonferroni across covariates. They are
 # grown on the SAME data set and the SAME template fit in every replication,
 # so comparisons are paired. min.N and min.bucket are the paper's values,
 # set explicitly (current semtree would otherwise derive them from the
 # number of parameters).
-tree_controls <- function(nresample) {
+#
+# forced = TRUE (Simulation V) forces the root split as in Hothorn et al.
+# (2006): alpha = 1 and max.depth = 1. ScoreSplit selects the covariate with
+# the smallest raw p before the stopping rule runs, and the rule stops only
+# if the Bonferroni p exceeds alpha (it is at most 1), so the root always
+# splits on the covariate the alpha = .05 tree would choose; that tree
+# splits exactly when the Bonferroni p is at most .05. The children are
+# fitted but not tested.
+tree_controls <- function(nresample, forced = FALSE) {
   common <- list(
     method = "score",
     bonferroni = TRUE,
-    alpha = 0.05,
+    alpha = if (forced) 1 else sim_alpha,
     min.N = 20,
     min.bucket = 10,
-    max.depth = NA,
+    max.depth = if (forced) 1 else NA,
     exclude.heywood = TRUE,
     strucchange.from = 0.15,
     strucchange.nrep = 50000,
@@ -55,7 +67,8 @@ Generate <- function(condition, fixed_objects) {
     I = generate_sim1(condition),
     II = generate_sim2(condition),
     III = generate_sim3(condition),
-    IV = generate_sim4(condition)
+    IV = generate_sim4(condition),
+    V = generate_sim5(condition)
   )
   attr(dat, "started") <- started
   dat
@@ -128,6 +141,50 @@ generate_cfa_groups <- function(n, difference) {
     stats::setNames(cfa_indicators()) |>
     cbind(z = z) |>
     with_truth(group = rep(1:2, c(cut, n - cut)), cut = cut, informative = "z")
+}
+
+# Simulation V: Hothorn, Hornik & Zeileis (2006, section "Estimation
+# accuracy") with the Simulation I LGCM in place of a normal outcome. Six
+# mutually independent covariates; the cases with X6 = 1 have the slope
+# mean shifted by mu SDs of the slope factor, mS + mu sqrt(varS) (a
+# population effect size; the data are never standardized). Under mu = 0
+# all covariates are noise. Rows stay in random order: never stack by X6,
+# as maxLM evaluates cuts inside X5's tie runs in row order.
+generate_sim5 <- function(condition) {
+  n <- condition$N
+  covariates <- hothorn_covariates(n)
+  base <- lgcm_parameters()
+  shifted <- utils::modifyList(
+    base,
+    list(mS = base$mS + condition$mu * sqrt(base$varS))
+  )
+  outcomes <- base |> lgcm_moments() |> draw_normal(n = n)
+  in_group2 <- covariates$X6 == "1"
+  outcomes[in_group2, ] <- shifted |>
+    lgcm_moments() |>
+    draw_normal(n = sum(in_group2))
+  cbind(outcomes, covariates) |>
+    with_truth(
+      group = as.integer(in_group2) + 1L,
+      cut = NA_integer_,
+      informative = "X6",
+      candidates = paste0("X", 1:6)
+    )
+}
+
+# X1-X4 ~ U[0, 1] (X4 complete; Hothorn's X4 had 25 percent missing);
+# X5 ~ U[0, 1] rounded to one digit, numeric with 11 values (0 and 1 have
+# half the probability of the inner values, as in Hothorn); X6 an unordered
+# binary factor with exactly n / 2 zeros, in random order
+hothorn_covariates <- function(n) {
+  data.frame(
+    X1 = stats::runif(n),
+    X2 = stats::runif(n),
+    X3 = stats::runif(n),
+    X4 = stats::runif(n),
+    X5 = round(stats::runif(n), 1),
+    X6 = factor(rep(0:1, each = n / 2))[sample.int(n)]
+  )
 }
 
 # ---- Generate helpers: populations -------------------------------------------
@@ -255,13 +312,22 @@ patterned_noise <- function(level, n) {
 }
 
 # the truth travels with the data as an attribute, never as a column, so
-# semtree cannot use it as a covariate
-with_truth <- function(dat, group, cut, informative, noise_type = NA) {
+# semtree cannot use it as a covariate. `candidates` (Simulation V) are the
+# covariates whose selection is counted, in order.
+with_truth <- function(
+  dat,
+  group,
+  cut,
+  informative,
+  noise_type = NA,
+  candidates = NULL
+) {
   attr(dat, "truth") <- list(
     group = group,
     cut = cut,
     informative = informative,
-    noise_type = noise_type
+    noise_type = noise_type,
+    candidates = candidates
   )
   dat
 }
@@ -281,20 +347,24 @@ Analyse <- function(condition, dat, fixed_objects) {
   truth <- attr(dat, "truth")
   template <- fit_template(condition, dat)
   constraints <- tree_constraints(condition)
-  trees <- tree_controls(fixed_objects$nresample) |>
+  forced <- identical(condition$study, "V")
+  trees <- tree_controls(fixed_objects$nresample, forced = forced) |>
     lapply(\(control) {
-      grow_tree(template, dat, control, constraints) |>
-        tree_outcomes(dat, truth, condition, control)
+      tree <- grow_tree(template, dat, control, constraints)
+      outcomes <- tree_outcomes(tree, dat, truth, condition, control)
+      p_cov <- covariate_p_values(condition, template, dat, truth, control)
+      c(outcomes, p_cov, sel_matches_min_p = selection_matches(outcomes, p_cov))
     }) |>
     unlist()
-  mg_p <- multigroup_baseline(condition, dat, truth, template)
+  mg <- multigroup_baseline(condition, dat, truth, template)
   t_total <- proc.time()[["elapsed"]] - attr(dat, "started") - gc_seconds
   common <- c(
     replication = condition$REPLICATION, # include_replication_index = TRUE
     noise_type = noise_type_code(truth$noise_type),
     cut = truth$cut,
-    mg_p = mg_p,
-    mg_power = mg_p < 0.05,
+    mg_p = mg[["p"]],
+    mg_power = mg[["p"]] < 0.05,
+    mg_admissible = mg[["admissible"]],
     t_total = t_total,
     mem_mb = if (measure_memory) sum(gc()[, 6]) else NA_real_
   )
@@ -304,8 +374,10 @@ Analyse <- function(condition, dat, fixed_objects) {
 # The template is fitted once per replication (lavaan defaults, including
 # its start values) and shared by the three methods. A non-converged or
 # inadmissible template is an error: SimDesign records it and draws new data.
+# At small N (96, 100) a few percent of templates are redrawn; results are
+# conditional on an admissible template.
 fit_template <- function(condition, dat) {
-  syntax <- if (condition$study %in% c("I", "II")) {
+  syntax <- if (condition$study %in% c("I", "II", "V")) {
     lgcm_syntax()
   } else {
     cfa_syntax()
@@ -446,10 +518,19 @@ tree_outcomes <- function(tree, dat, truth, condition, control) {
   splits <- nodes[nodes$split, , drop = FALSE]
   informative <- truth$informative
   permutation <- identical(control$score.test, "permutation")
+  # the root's Bonferroni p at sim_alpha: equals `split` in Sims I-IV; in
+  # Simulation V (forced split) it is the alpha = .05 decision
+  root_sig <- isTRUE(root$p <= sim_alpha)
   c(
     split = root$split, # type I error (Sim I) or power (Sims III, IV)
     informative_any = isTRUE(informative %in% splits$covariate), # Sim II power
+    # in Simulation V: the forced root split selects X6
     informative_root = root$split && identical(root$covariate, informative),
+    # Simulation V: index of the selected covariate in truth$candidates (NA
+    # in the other studies)
+    selected = match(root$covariate, truth$candidates),
+    root_sig = root_sig,
+    informative_sig = root_sig && identical(root$covariate, informative),
     noise_any = any(startsWith(splits$covariate, "noise")),
     p_root = root$p,
     p_root_raw = root$p_raw,
@@ -463,16 +544,19 @@ tree_outcomes <- function(tree, dat, truth, condition, control) {
     depth = max(nodes$depth),
     ties_root = root$n_ties,
     # a tie at a significant root: Bonferroni p <= alpha (raw p <= alpha/k)
-    ties_root_sig = root$n_ties > 0 && isTRUE(root$p <= control$alpha),
+    # (sim_alpha, not control$alpha, which is 1 in Simulation V)
+    ties_root_sig = root$n_ties > 0 && root_sig,
     ties_nodes = sum(nodes$n_ties > 0),
     ties_nodes_sig = sum(
-      nodes$n_ties > 0 & nodes$p <= control$alpha,
+      nodes$n_ties > 0 & nodes$p <= sim_alpha,
       na.rm = TRUE
     ),
     # splits where the larger-statistic rule chose another covariate than
     # the first tied one in column order
     ties_changed = sum(splits$tie_changed),
+    # in Simulation V the children are fitted but never tested
     failed_nodes = sum(!nodes$converged),
+    failed_root = !root$converged,
     # semtree's score path does not check convergence or admissibility of
     # a node model: such a node is still tested and can split
     failed_split = sum(!nodes$converged & nodes$split),
@@ -567,22 +651,66 @@ group_recovery <- function(tree, dat, truth, condition) {
   semtree::getLeafs(tree, dat) |> mclust::adjustedRandIndex(truth$group)
 }
 
+# Simulation V at mu = 0: the null p-value of each covariate on its own,
+# p_cov1..p_cov6, from a tree on the indicators and that covariate only,
+# with the method's control but alpha = 0 and max.depth = 1 (k = 1, so the
+# p is raw; alpha = 0 does not split, as every p is > 0 under the null).
+# NA in every other row. The asymptotic p-values are deterministic, so the
+# forced selection must be their argmin; the permutation p-values are fresh
+# resamples, so there the argmin check is a diagnostic only.
+covariate_p_values <- function(condition, template, dat, truth, control) {
+  candidates <- paste0("X", 1:6)
+  p_cov <- rep(NA_real_, length(candidates)) |>
+    stats::setNames(paste0("p_cov", seq_along(candidates)))
+  if (!identical(condition$study, "V") || !isTRUE(condition$mu == 0)) {
+    return(p_cov)
+  }
+  control$alpha <- 0
+  control$max.depth <- 1
+  p_cov[] <- candidates |>
+    vapply(
+      \(covariate) {
+        tree <- grow_tree(
+          template,
+          dat[c(lgcm_indicators(), covariate)],
+          control,
+          semtree::semtree.constraints()
+        )
+        node_value(tree$p, NA_real_)
+      },
+      numeric(1)
+    )
+  p_cov
+}
+
+# TRUE if the forced selection is the covariate with the smallest
+# single-covariate p (NA without p-values)
+selection_matches <- function(outcomes, p_cov) {
+  if (all(is.na(p_cov))) {
+    return(NA)
+  }
+  isTRUE(outcomes[["selected"]] == which.min(p_cov))
+}
+
 # ---- Analyse helpers: method-free outcomes -----------------------------------
 
 # Simulation II "MG" column of the paper: the true groups are known, all 6
 # parameters are free per group; likelihood-ratio test against the template
 # (df = 6). The LR is taken from the log-likelihoods: lavTestLRT() would
 # difference chi-squares whose saturated models differ (one vs two groups).
-# A non-converged multigroup fit gives NA, not an error.
+# A non-converged multigroup fit gives NA, not an error. An inadmissible
+# one (lavaan's post.check, e.g. a non-positive-definite latent covariance
+# in a group of 16 cases at N = 96) is still used, and flagged:
+# `admissible` is FALSE.
 multigroup_baseline <- function(condition, dat, truth, template) {
   if (!identical(condition$study, "II")) {
-    return(NA_real_)
+    return(c(p = NA_real_, admissible = NA))
   }
   grouped <- as.data.frame(dat)
   grouped$g <- truth$group
   fit_mg <- lavaan::lavaan(lgcm_syntax(groups = 2), data = grouped, group = "g")
   if (!lavaan::lavInspect(fit_mg, "converged")) {
-    return(NA_real_)
+    return(c(p = NA_real_, admissible = FALSE))
   }
   loglik <- function(fit) lavaan::fitMeasures(fit, "logl") |> unname()
   lr <- 2 * (loglik(fit_mg) - loglik(template))
@@ -592,7 +720,10 @@ multigroup_baseline <- function(condition, dat, truth, template) {
     vapply(\(fit) lavaan::fitMeasures(fit, "npar"), numeric(1)) |>
     diff() |>
     abs()
-  stats::pchisq(lr, df = df, lower.tail = FALSE)
+  c(
+    p = stats::pchisq(lr, df = df, lower.tail = FALSE),
+    admissible = suppressWarnings(lavaan::lavInspect(fit_mg, "post.check"))
+  )
 }
 
 # Sim II noise level drawn in Generate, as a number (Analyse returns a
@@ -607,16 +738,31 @@ noise_types <- function() c("dichotomous", "ordinal", "continuous")
 
 # Per method: rates in percent with Monte Carlo SEs, paired differences
 # against the asymptotic test, cut-point bias/SD/RMSE, ARI, runtime, ties,
-# failures. Then the method-free MG power and total time.
+# failures, and Simulation V's selection probabilities, power and null
+# p-value calibration (NA elsewhere). Then the method-free MG power, MG
+# failures and total time.
 Summarise <- function(condition, results, fixed_objects) {
   results <- as.data.frame(results)
   per_method <- sim_methods |>
     lapply(\(method) summarise_method(results, method)) |>
     unlist()
+  mg_converged <- !is.na(results$common.mg_p)
   common <- c(
     mg_power = rate(results$common.mg_power),
     mg_power_se = rate_se(results$common.mg_power),
+    # NA outside Simulation II
+    mg_na = if (all(is.na(results$common.mg_admissible))) {
+      NA
+    } else {
+      sum(!mg_converged)
+    },
+    mg_inadmissible = if (all(is.na(results$common.mg_admissible))) {
+      NA
+    } else {
+      sum(mg_converged & results$common.mg_admissible == 0)
+    },
     t_total_mean = mean(results$common.t_total),
+    nresample = fixed_objects$nresample %||% NA,
     mem_mb_max = max_or_na(results$common.mem_mb)
   )
   c(per_method, stats::setNames(common, paste0("common.", names(common))))
@@ -624,14 +770,20 @@ Summarise <- function(condition, results, fixed_objects) {
 
 summarise_method <- function(results, method) {
   column <- function(outcome) results[[paste0(method, ".", outcome)]]
-  rates <- c("split", "informative_any", "informative_root", "noise_any") |>
+  rates <- c(
+    "split",
+    "informative_any",
+    "informative_root",
+    "noise_any",
+    "root_sig"
+  ) |>
     lapply(\(outcome) {
       c(rate(column(outcome)), rate_se(column(outcome))) |>
         stats::setNames(paste0(outcome, c("", "_se")))
     }) |>
     unlist()
   # NA for the asymptotic test itself, so all methods have the same columns
-  paired <- c("split", "informative_any") |>
+  paired <- c("split", "informative_any", "root_sig", "informative_root") |>
     lapply(\(outcome) {
       paired_difference(
         column(outcome),
@@ -664,10 +816,121 @@ summarise_method <- function(results, method) {
     asy_lr_nodes = sum(column("asy_lr_nodes")),
     failed_nodes = sum(column("failed_nodes")),
     failed_split = sum(column("failed_split")),
+    failed_root = sum(column("failed_root")),
+    failed_any = rate(column("failed_nodes") > 0),
     n_nodes = mean(column("n_nodes")),
-    depth = mean(column("depth"))
+    depth = mean(column("depth")),
+    selection_summary(column("selected")),
+    conditional_rate(
+      column("informative_sig"),
+      column("root_sig"),
+      applies = !all(is.na(column("selected")))
+    ),
+    p_value_calibration(results, method)
   ) |>
     (\(x) stats::setNames(x, paste0(method, ".", names(x))))()
+}
+
+# Simulation V (Hothorn et al., 2006, Table 1): counts and percentages of
+# the forced root split selecting each of the k candidates, with Goodman's
+# (1965) simultaneous 95 percent intervals, and a chi-square goodness-of-fit
+# test against 1/k (df = k - 1). All NA outside Simulation V.
+selection_summary <- function(selected, k = 6) {
+  labels <- seq_len(k)
+  if (all(is.na(selected))) {
+    names <- c(
+      paste0("sel_n_", labels),
+      "sel_none",
+      paste0("select_X", labels),
+      paste0("select_X", labels, "_lower"),
+      paste0("select_X", labels, "_upper"),
+      "gof_chisq",
+      "gof_p"
+    )
+    return(rep(NA_real_, length(names)) |> stats::setNames(names))
+  }
+  counts <- tabulate(selected[!is.na(selected)], nbins = k)
+  total <- sum(counts)
+  interval <- goodman_intervals(counts)
+  expected <- total / k
+  gof <- sum((counts - expected)^2 / expected)
+  c(
+    stats::setNames(counts, paste0("sel_n_", labels)),
+    sel_none = sum(is.na(selected)),
+    stats::setNames(100 * counts / total, paste0("select_X", labels)),
+    stats::setNames(100 * interval$lower, paste0("select_X", labels, "_lower")),
+    stats::setNames(100 * interval$upper, paste0("select_X", labels, "_upper")),
+    gof_chisq = gof,
+    gof_p = stats::pchisq(gof, df = k - 1, lower.tail = FALSE)
+  )
+}
+
+# Goodman (1965) simultaneous intervals for multinomial proportions:
+# A = qchisq(1 - alpha / k, 1),
+# (A + 2 n_j +- sqrt(A (A + 4 n_j (R - n_j) / R))) / (2 (R + A)).
+# n_j = 1680 of R = 10,000 gives (0.158, 0.178); Hothorn's Table 1 shows
+# (0.159, 0.178) for 0.168.
+goodman_intervals <- function(counts, alpha = 0.05) {
+  total <- sum(counts)
+  a <- stats::qchisq(1 - alpha / length(counts), df = 1)
+  half <- sqrt(a * (a + 4 * counts * (total - counts) / total))
+  list(
+    lower = (a + 2 * counts - half) / (2 * (total + a)),
+    upper = (a + 2 * counts + half) / (2 * (total + a))
+  )
+}
+
+# P(outcome | condition) in percent with MCSE sqrt(p (1 - p) / n), over the
+# n replications where `condition` holds (Simulation V: P(X6 | root split));
+# NA where it does not apply
+conditional_rate <- function(outcome, condition, applies = TRUE) {
+  if (!applies) {
+    return(c(given_sig = NA, given_sig_se = NA, given_sig_n = NA))
+  }
+  given <- outcome[condition == 1 & !is.na(condition)]
+  c(
+    given_sig = rate(given),
+    given_sig_se = rate_se(given),
+    given_sig_n = length(given)
+  )
+}
+
+# Simulation V at mu = 0: calibration of each covariate's own null p-value
+# (p_cov1..p_cov6): P(p <= .05), P(p <= .5), mean p and the Kolmogorov-
+# Smirnov distance to U(0, 1), plus the number of trees whose forced
+# selection is not the argmin of these p-values (asymptotic: must be 0)
+p_value_calibration <- function(results, method) {
+  calibration <- seq_len(6) |>
+    lapply(\(j) {
+      p <- results[[paste0(method, ".p_cov", j)]]
+      p <- p[!is.na(p)]
+      values <- if (length(p) == 0) {
+        rep(NA_real_, 4)
+      } else {
+        c(100 * mean(p <= 0.05), 100 * mean(p <= 0.5), mean(p), ks_uniform(p))
+      }
+      stats::setNames(
+        values,
+        paste0(c("pcov_rej05_", "pcov_le50_", "pcov_mean_", "pcov_ks_"), j)
+      )
+    }) |>
+    unlist()
+  matches <- results[[paste0(method, ".sel_matches_min_p")]]
+  c(
+    calibration,
+    argmin_mismatch = if (all(is.na(matches))) {
+      NA
+    } else {
+      sum(matches == 0, na.rm = TRUE)
+    }
+  )
+}
+
+# Kolmogorov-Smirnov distance between the ECDF of p and U(0, 1)
+ks_uniform <- function(p) {
+  p <- sort(p)
+  n <- length(p)
+  max(seq_len(n) / n - p, p - (seq_len(n) - 1) / n)
 }
 
 # rate of a 0/1 outcome in percent, and its Monte Carlo SE sqrt(p(1-p)/R);

@@ -7,10 +7,17 @@
 # Keep that file: changing it changes which seed stream each chunk gets.
 
 library(SimDesign)
-source("simulation/sim-design.R") # creates `Design`
+source("simulation/sim-design.R") # `Design` and replications_per_row()
 
 # ---- fill in -----------------------------------------------------------------
-replications_total <- 2000 # per condition; MCSE 0.49 pp at 5 percent
+# per Design row: 2000 (MCSE 0.49 pp at 5 percent), Simulation V's null row
+# 10,000 (Hothorn et al., 2006) and its 14 mu > 0 rows 2000
+replications_total <- replications_per_row(
+  Design,
+  default = 2000,
+  sim5_null = 10000,
+  sim5_grid = 2000
+)
 cores_per_task <- 16 # must match --cpus-per-task in sim-array.slurm
 target_hours <- 2.25 # work per task; leaves margin under the 3 h walltime
 speed_factor <- 1 # >1 if the cluster cores are faster than the pilot's
@@ -24,7 +31,11 @@ timing <- utils::read.csv("simulation/results/pilot-timing.csv")
 resample_factor <- if (all(timing$nresample == 9999)) 1 else 2.5
 # ------------------------------------------------------------------------------
 
-stopifnot(nrow(timing) == nrow(Design), !anyNA(timing$sec_per_rep))
+# stages timing (rows 1-99) and timing_added (rows 100-168) both ran
+stopifnot(
+  identical(as.integer(timing$row), seq_len(nrow(Design))),
+  !anyNA(timing$sec_per_rep)
+)
 sec_per_rep <- timing$sec_per_rep * resample_factor * safety_factor
 
 core_seconds_per_task <- target_hours * 3600 * cores_per_task
@@ -36,10 +47,11 @@ chunks <- (sec_per_rep *
   ceiling() |>
   pmax(1)
 expanded <- expandDesign(Design, repeat_conditions = chunks)
-replications <- chunks |>
-  lapply(\(k) {
-    seq(0, replications_total, length.out = k + 1) |> round() |> diff()
-  }) |>
+replications <- Map(
+  \(k, total) seq(0, total, length.out = k + 1) |> round() |> diff(),
+  chunks,
+  replications_total
+) |>
   unlist() |>
   unname()
 chunk_seconds <- (sec_per_rep / speed_factor) |>
