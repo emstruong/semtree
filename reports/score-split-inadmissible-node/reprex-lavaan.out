@@ -1,0 +1,48 @@
+R: R version 4.6.2 (2026-10-29) 
+semtree: 0.11.0 
+lavaan: 0.7.4 
+semtree source: /tmp/claude-0/s/380481928222/scratchpad/inadm/report-src 
+
+Realised correlations in g1 = 'b': r12 = 0.152  r13 = 0.599  r23 = 0.523 
+  implied lambda3^2 = r13 * r23 / r12 = 2.06 (> 1 means Heywood)
+
+exclude.heywood = TRUE  check.convergence = TRUE  (defaults)
+<U+221A> Tree construction finished [took 1s].
+SEMtree with numbered nodes
+ |-[1] g1  in [ a  ] [N=800 LR=353.35, df=9]
+ |   |-[2] g2  in [ x  ] [N=400 LR=92.03, df=9]
+ |   |   |-[3] TERMINAL [N=200]
+ |   |   |-[4] TERMINAL [N=200]
+ |   |-[5] TERMINAL [N=400]
+
+Node 2 (the g1 = 'b' child of the root)
+  N: 400 
+  converged: TRUE 
+  post.check: FALSE 
+  negative variances: y3 ~~ y3 = -1.146 
+  semtree:::checkModel(node model, ctrl): FALSE 
+  yet it is split on: g2 %in% x  p = 6.36e-16 
+
+lavaan warnings that semtree suppressed for this node:
+  - lavaan->lav_step11_estoptim():  
+   the optimizer claimed the model converged, but the solution seems to have 
+   run away: the estimated residual variance of y3 is -1.146, while its 
+   observed variance is only 1.082; the objective function may not have a 
+   minimum (an over-factored or otherwise unidentified model?); consider 
+   adding bounds (e.g., bounds = "pos.var").
+  - lavaan->lav_object_post_check():  
+   some estimated ov variances are negative
+
+<U+221A> Tree construction finished [took less than a second].
+seed 2 : root split on g1 | g1 = 'b' node post.check: FALSE | split on: g2 
+<U+221A> Tree construction finished [took less than a second].
+seed 3 : root split on g1 | g1 = 'b' node post.check: FALSE | split on: g2 
+<U+221A> Tree construction finished [took less than a second].
+seed 4 : root split on g1 | g1 = 'b' node post.check: FALSE | split on: g2 
+
+=== method = 'naive' ===
+<U+221A> Tree construction finished [took 2s].
+SEMtree with numbered nodes
+ |-[1] g2  in [ x  ] [N=800 LR=56.35, df=9]
+ |   |-[2] TERMINAL [N=400]
+ |   |-[3] TERMINAL [N=400]
