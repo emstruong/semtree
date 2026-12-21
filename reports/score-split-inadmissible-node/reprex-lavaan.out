@@ -1,7 +1,7 @@
 R: R version 4.6.2 (2026-10-29) 
 semtree: 0.11.0 
 lavaan: 0.7.4 
-semtree source: /tmp/claude-0/s/380481928222/scratchpad/inadm/report-src 
+semtree source: /tmp/semtree-906d872 
 
 Realised correlations in g1 = 'b': r12 = 0.152  r13 = 0.599  r23 = 0.523 
   implied lambda3^2 = r13 * r23 / r12 = 2.06 (> 1 means Heywood)
