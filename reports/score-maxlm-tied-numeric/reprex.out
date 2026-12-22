@@ -1,0 +1,20 @@
+  quantity                                              value  
+1 first row s of the run containing row 85              79.0000
+2 argmax over rows 15..85                               85.0000
+3 max LM over rows 15..85                               16.6612
+4 max LM over rows 15..(s - 1)                          13.8650
+5 shipped statistic                                     13.8650
+6 shipped p-value: supLM(.15, (s - 1) / n)               0.2907
+7 p of the shipped statistic under supLM(.15, .85)       0.3190
+8 p without re-window: max over 15..85, supLM(.15, .85)  0.1470
+
+R = 20000 null replications, n = 100 , q = 6 
+  p_value               P(p <= .05)     P(p <= .5)      mean p         
+1 tied x, shipped       0.0357 (0.0013) 0.4240 (0.0035) 0.5590 (0.0021)
+2 tied x, no re-window  0.0379 (0.0014) 0.4460 (0.0035) 0.5434 (0.0021)
+3 continuous u, shipped 0.0406 (0.0014) 0.4415 (0.0035) 0.5431 (0.0021)
+re-window fired: 0.1255 (0.0023) 
+P(p <= .5) for tied x where it fired: shipped 0.248 | no re-window 0.423 
+P(tied x selected over u): shipped 0.4852 (0.0035) | no re-window 0.5008 (0.0035) | paired difference 0.0155 (0.0009) 
+paired P(p <= 0.5 ), tied x, shipped - no re-window: -0.0220 (0.0010) 
+paired P(p <= 0.05 ), tied x, shipped - no re-window: -0.0022 (0.0003) 
