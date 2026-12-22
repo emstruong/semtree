@@ -15,9 +15,9 @@
 
 # ---- settings ----------------------------------------------------------------
 nresample <- 999 # pilot; use 9999 for the full run
-replications <- 100 # pilot; full run: 2000 (see simulation/hpc/)
+replications <- 100 # pilot; full run: 1000 (see simulation/hpc/)
 sim5_null <- 5000 # pilot, Simulation V at mu = 0; full run: 10,000 (Hothorn)
-sim5_grid <- 500 # pilot, Simulation V at each mu > 0; full run: 2000
+sim5_grid <- 500 # pilot, Simulation V at each mu > 0; full run: 10,000
 iseed <- 1219L # fixed once; genSeeds() derives one stream per Design row
 workers <- 4 # cores of this container; the master process is idle
 lib <- "/tmp/claude-0/s/380481928222/scratchpad/simlib" # ABSOLUTE path

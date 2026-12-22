@@ -67,9 +67,11 @@ The Design has 168 rows: the paper's 99 (rows 1-99), the same conditions
 of Sims I-IV at N = 96 (rows 100-153) and Simulation V, the Hothorn et al.
 (2006) selection experiment, at 15 values of mu (rows 154-168).
 `plan-array.R` takes the replications per row from
-`replications_per_row(Design, 2000, 10000, 2000)`: 2000 per row, 10,000
-for Simulation V's null row (mu = 0, as Hothorn), and splits each row
-into chunks of whole replications that sum to that row's total.
+`replications_per_row(Design, default = 1000, sim5_null = 10000,
+sim5_grid = 10000)`: 1000 per row for Sims I-IV (rows 1-153, including
+the N = 96 rows) and 10,000 for all 15 rows of Simulation V (mu = 0 and
+the 14 mu > 0 rows, as Hothorn), and splits each row into chunks of whole
+replications that sum to that row's total.
 `run-array.R` and `collect.R` are unchanged; `collect.R` re-summarises
 with the current `Summarise()`, which adds Simulation V's selection
 summaries.
@@ -100,28 +102,34 @@ with 16 cores per task and a 2.25 h target it gives:
 
 | Replications per condition | core-hours (incl. 1.25x) | array tasks of 16 cores | wall |
 |---|---|---|---|
-| 1,000 | 152 | 5 (80 cores) | one wave, <= 2.25 h per task plus queueing |
-| **2,000 (recommended)** | **304** | **9 (144 cores)** | **one wave, <= 2.25 h per task plus queueing** |
+| **1,000 (current setting)** | **152** | **5 (80 cores)** | **one wave, <= 2.25 h per task plus queueing** |
+| 2,000 | 304 | 9 (144 cores) | one wave, <= 2.25 h per task plus queueing |
 | 10,000 (the paper) | ~1,520 | ~43 | 4 waves of 12 tasks x 16 cores (`%12`), ~9-10 h wall |
 
-At R = 2,000 the Monte Carlo SE of a 5 percent type I error rate is about
-0.49 percentage points, and of a power estimate at most 1.1 points.
+These are the original 99 rows alone. At R = 1,000 (the setting used for
+Sims I-IV) the Monte Carlo SE of a 5 percent type I error rate is about
+0.69 percentage points, and of a power estimate at most 1.6 points; at
+R = 2,000 0.49 and 1.1.
 
 **Rows 100-168 (stage `timing_added`, 2026-12-21, commit 3c0b09f, R = 5,
 B = 9999).** One replication of the 54 N = 96 rows costs 58.7
 core-seconds, Sim V's null row 4.4 s (with its 18 single-covariate
 trees) and its 14 grid rows 27.1 s together; peak heap 304-402 MB per
-worker. At the full replications (2000 per row, 10,000 for Sim V's null
-row) that is 32.6 + 12.3 + 15.0 = 60 core-hours, 75 with the 1.25x
-safety factor. `plan-array.R` over all 168 rows:
+worker. With the 1.25x safety factor, `plan-array.R` over all 168 rows:
 
 | Replications per row | core-hours (incl. 1.25x) | array tasks of 16 cores | wall |
 |---|---|---|---|
-| 1,000 (Sim V null 10,000) | 197 | 6 | one wave, <= 2.25 h per task plus queueing |
-| **2,000 (Sim V null 10,000; default)** | **379** | **11** | **one wave at `%12`** |
+| **1,000 for Sims I-IV, 10,000 for all 15 Sim V rows (current setting)** | **282** | **8 (128 cores)** | **one wave on 192 cores (`--array=1-8%12`), <= 2.25 h per task plus queueing** |
 
-10,000 replications for the 14 Sim V grid rows (as Hothorn) would add
-about 75 core-hours (about 2 more tasks).
+Breakdown of the 282 core-hours (B = 9999, pilot-container cores, 1.25x
+included): Sims I-IV original rows 1-99 152, the N = 96 rows 100-153 20,
+the Sim V null row 15 and the 14 Sim V mu > 0 rows 94.
+`Rscript simulation/hpc/plan-array.R` prints `array tasks: 8`,
+`Total core-hours: 282`, `Hours per task (max): 2.25` and
+`sbatch --array=1-8%12 simulation/hpc/sim-array.slurm` (checked
+2026-12-22). Earlier settings, for reference: 2000 per row with 10,000 for
+the Sim V null row only gave 379 core-hours in 11 tasks; 1000 per row with
+10,000 for the null row only, 197 in 6.
 
 ## Memory
 

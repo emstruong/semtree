@@ -10,13 +10,13 @@ library(SimDesign)
 source("simulation/sim-design.R") # `Design` and replications_per_row()
 
 # ---- fill in -----------------------------------------------------------------
-# per Design row: 2000 (MCSE 0.49 pp at 5 percent), Simulation V's null row
-# 10,000 (Hothorn et al., 2006) and its 14 mu > 0 rows 2000
+# per Design row: 1000 (MCSE 0.69 pp at 5 percent) for Simulations I-IV, and
+# 10,000 for all 15 rows of Simulation V, as in Hothorn et al. (2006)
 replications_total <- replications_per_row(
   Design,
-  default = 2000,
+  default = 1000,
   sim5_null = 10000,
-  sim5_grid = 2000
+  sim5_grid = 10000
 )
 cores_per_task <- 16 # must match --cpus-per-task in sim-array.slurm
 target_hours <- 2.25 # work per task; leaves margin under the 3 h walltime

@@ -28,6 +28,7 @@ The paper's likelihood-ratio methods (naive, fair, maxLR) are not rerun.
 | `run-pilot.R` | stages smoke, timing, timing_added, pilot and pilot_added in this container; `nresample`, `replications`, `sim5_null` and `sim5_grid` are the first settings |
 | `check-mg-baseline.R` | checks that the MG baseline's LR equals the separate-group LR, with df = 6 |
 | `check-sim5-mechanism.R` | Sim V mechanisms: supLM calibration at n = 100 / 1000 / 10,000, the asymptotic null selection at n = 100 vs 1000, alpha = 1 vs .05 equivalence, trimming windows and X5's cuts |
+| `check-x5-ties.R` | why the asymptotic test under-selects X5 (section 10): the Sim V null path with the shipped `sctest_continuous()` and the same test without its re-window of `to`, paired on identical score processes, at n = 100 and 1000 |
 | `sim-results.R` | reshapes SimDesign output to one row per condition (or replication) and method |
 | `tables.R`, `figures.R` | tinytable (HTML + LaTeX) and ggplot2 (PDF + PNG) into `results/tables/` and `results/figures/` |
 | `hpc/` | SLURM job array for the full run (see `hpc/README.md`); `hpc/check-array.R` checks the `runArraySimulation(parallel = TRUE)` path locally |
@@ -48,6 +49,7 @@ Rscript simulation/run-pilot.R pilot    # P: R = 100, B = 999, ~5 core-hours (83
 Rscript simulation/run-pilot.R timing_added  # T for rows 100-168, merged into pilot-timing.csv
 Rscript simulation/run-pilot.R pilot_added   # P for rows 100-168, ~6 core-hours (95 min on 4 cores)
 Rscript simulation/check-sim5-mechanism.R    # optional, ~6 min on 4 cores
+Rscript simulation/check-x5-ties.R           # optional, ~19 min on 4 cores
 Rscript simulation/tables.R && Rscript simulation/figures.R
 ```
 
@@ -179,8 +181,8 @@ binary factor. Decisions:
   asymptotic test these p-values are deterministic and the forced
   selection must be their argmin (`argmin_mismatch` = 0); the permutation
   p-values are fresh resamples, so there the check is a diagnostic only.
-- **Replications**: 10,000 at mu = 0 (Hothorn) and 2000 per mu > 0 in the
-  full run; 5000 and 500 in the pilot.
+- **Replications**: 10,000 at every mu (Hothorn) in the full run; 5000 at
+  mu = 0 and 500 per mu > 0 in the pilot.
 - A non-converged or inadmissible template (about 2-3 percent at n = 100)
   is redrawn; results are conditional on an admissible template.
 - **Untested children.** A forced tree (`max.depth = 1`) still fits its two
@@ -305,10 +307,21 @@ From `reports/` on the development branch:
   covariate is a factor. Recoding a discrete covariate as numeric would
   bias the asymptotic arm. **Simulation V triggers it by design** through
   X5 (11 values, runs of about 10 cases): maxLM evaluates all positions in
-  its window, inside tie runs too, in row order, and narrows `to` at the
-  run that straddles it; the reported X5 cut is the midpoint between the
-  selected value and the next one, so the split itself is valid (section
-  10).
+  its window, inside tie runs too, in row order. Because the rows are in
+  random order and independent of X5 under H0, this by itself is harmless
+  (section 10). The reported X5 cut is the midpoint between the selected
+  value and the next one, so the split itself is valid.
+- (a') *score-maxlm-tied-numeric* (filed from this simulation): when the
+  maximum falls in the tie run that straddles `floor(.85 n)`,
+  `sctest_continuous()` shortens the window to the row before that run and
+  recomputes the p-value on it (`R/sctest_continuous.R`, lines 43-68 at
+  906d872, unchanged on this branch). The reported statistic is thereby
+  always the maximum over the shorter window, but it is judged against
+  `supLM(.15, .85)` whenever the maximum fell before the run. So the
+  asymptotic p of a tied numeric covariate is too large under H0. **This
+  is why the asymptotic arm under-selects X5 in Simulation V** (section
+  10, `check-x5-ties.R`). Not triggered in Simulations I-IV (no tied
+  numeric covariates); the permutation arms do not use this code.
 - (b) *score-tiebreak-unordered-factor*: when an asymptotic p is 0,
   ScoreSplit refits the two children at the chosen cut and replaces the
   score p by a likelihood-ratio p, `pchisq(LR, df = number of parameters)`
@@ -471,7 +484,8 @@ would be expected by chance): N = 1008 with one continuous noise covariate
 dichotomous noise covariates (quadratic and maximum 10). Paired differences against
 the asymptotic test: quadratic +0.17 pp (MCSE 0.34; n10 = 20, n01 = 17),
 maximum +1.06 pp (MCSE 0.55; 58 vs 39), so the maximum statistic is
-borderline liberal in the pilot; R = 2,000 resolves +1 pp at about 4 MCSE.
+borderline liberal in the pilot; at R = 1,000 per row the pooled MCSE
+shrinks by sqrt(10), to about 0.17 pp, enough to resolve +1 pp.
 
 **Simulation II, power (percent; informative covariate at any node).**
 Mean over the 36 no-noise cells (paper Table 4):
@@ -605,7 +619,10 @@ interval excludes 1/6.
   0.078-0.089), X5's are the most conservative (P(p <= .5) = 40.6, KS D
   0.107), while X6's LM p is close to uniform (P(p <= .5) = 49.3, KS D
   0.014). A calibrated p competing against conservative ones is the
-  minimum too often (section 10). The permutation p-values are uniform
+  minimum too often (section 10). X5's extra conservatism, and its lower
+  selection rate (0.156 here; 0.149, MCSE 0.0012, pooled over 92,000
+  replications in section 10), comes from the re-window of `to` in
+  `sctest_continuous()` (section 5(a'), section 10). The permutation p-values are uniform
   for every covariate type (P(p <= .5) 49.0-51.3, KS D 0.010-0.018). The
   asymptotic forced selection equals the argmin of the six single
   covariate p-values in all 5000 trees (`argmin_mismatch` = 0); for the
@@ -732,9 +749,11 @@ block; R = 100 per row, so single cells are descriptive (type I band
   reproduces the full-Design streams of those rows (checked: the smoke run
   of rows 1, 19, 91 and 94 alone reproduces all 92 outcome columns of the
   earlier all-rows smoke run).
-- Replications per row (`replications_per_row()` in `sim-design.R`): the
-  full run uses 2000 for every row except Simulation V's null row
-  (mu = 0), which uses 10,000 as Hothorn; the pilot uses 100 for the N = 96
+- Replications per row (`replications_per_row()` in `sim-design.R`, set in
+  `hpc/plan-array.R`): the full run uses 1000 for every row of Sims I-IV
+  (rows 1-153, including the N = 96 rows; MCSE of a 5 percent rate 0.69
+  pp) and 10,000 for all 15 rows of Simulation V (mu = 0 and every
+  mu > 0, as Hothorn); the pilot uses 100 for the N = 96
   rows (as for the original rows), 5000 for Sim V at mu = 0 (Goodman
   half-width about 1.35 points, enough to exclude 1/6 at about 0.195) and
   500 per mu > 0.
@@ -764,8 +783,8 @@ block; R = 100 per row, so single cells are descriptive (type I band
   (per row median 3.5 s, max 19.7 s), against 181 core-seconds at B = 999
   in stage P (ratio 2.4, not 10). R's peak heap is 307-949 MB per worker
   (`gc()` max used; resident memory is about 0.2 GB more). `plan-array.R`
-  (1.25x safety, 16 cores per task, 2.25 h target) gives for the full run
-  at B = 9999: **R = 1,000: 152 core-hours in 5 array tasks; R = 2,000:
+  (1.25x safety, 16 cores per task, 2.25 h target) gives for rows 1-99
+  alone at B = 9999: **R = 1,000: 152 core-hours in 5 array tasks; R = 2,000:
   304 core-hours in 9 tasks**; both run as one wave on 192 cores, about
   2.25 h per task plus queueing. R = 10,000 (the paper's) needs ~1,520
   core-hours, about 43 tasks, 4 waves at `%12`. `--mem-per-cpu=3G`
@@ -775,21 +794,27 @@ block; R = 100 per row, so single cells are descriptive (type I band
   of all 54 N = 96 rows costs 58.7 core-seconds (per row 0.4-2.6 s), Sim
   V's null row 4.4 s (including its 18 single-covariate trees) and each
   grid row 1.7-2.2 s (27.1 s for the 14); peak heap 304-402 MB per
-  worker. Full-run increment: N = 96 32.6 core-hours (2000 per row), Sim V
-  null 12.3 (10,000), grid 15.0 (2000 per mu), 60 core-hours, 75 with the
-  1.25x safety factor (the prototype estimate was 120). `plan-array.R`
-  for all 168 rows at B = 9999: **R = 2000 (Sim V null 10,000): 379
-  core-hours in 11 array tasks of 16 cores x 2.25 h, one wave at `%12`**;
-  R = 1000 for every row except the Sim V null row (10,000): 197
-  core-hours in 6 tasks. 10,000 replications for the 14 grid rows as
-  Hothorn would add about 75 core-hours (about 2 tasks).
+  worker.
+- **Full-run cost (current setting): `plan-array.R` for all 168 rows at
+  B = 9999, R = 1000 per row for Sims I-IV and 10,000 for all 15 Sim V
+  rows, gives 282 core-hours in 8 array tasks of 16 cores x 2.25 h
+  (`sbatch --array=1-8%12`), one wave on 192 cores.** With the 1.25x
+  safety factor, on the pilot container's cores: Sims I-IV original rows
+  152 core-hours, the N = 96 rows 20, the Sim V null row 15 and the 14 Sim
+  V mu > 0 rows 94 (checked 2026-12-22 by running
+  `Rscript simulation/hpc/plan-array.R` from the repository root).
+  Earlier settings for comparison: R = 2000 per row with 10,000 for the
+  Sim V null row only, 379 core-hours in 11 tasks; R = 1000 with 10,000
+  for the null row only, 197 in 6. `hpc/array-plan.rds` is not tracked:
+  run `plan-array.R` before `sbatch`.
 
 - `pilot-timing.csv` (stage T) takes the seconds per replication from
   `common.t_total`, measured inside the worker, not from wall time x
   workers / R, which overstated the cost 2-4x in the smoke run;
   `plan-array.R` adds a 1.25x safety factor.
-- To switch the pilot to the full settings, edit `nresample` (9999) and
-  `replications` (2000) at the top of `run-pilot.R`; for the cluster use
+- To switch the pilot to the full settings, edit `nresample` (9999),
+  `replications` (1000), `sim5_null` and `sim5_grid` (10,000 each) at the
+  top of `run-pilot.R`; for the cluster use
   `hpc/` instead.
 - SimDesign warns that package versions "differ across clusters" when the
   future workers start; the workers load semtree from the same library as
@@ -826,9 +851,12 @@ Hothorn's setting; Simulation V is built to show whether and why.
     conservative ones is the smallest too often, so **X6 is over-selected**
     (prototype runs: 0.19-0.20 against 1/6, about +3 points).
   - X5 (11 values, ties): maxLM evaluates positions inside tie runs in row
-    order (section 5(a)), so X5 behaves almost like a continuous covariate
-    (unlike rpart, which loses cuts to ties), with `to` narrowed at the run
-    that straddles it.
+    order (section 5(a)). Under H0 that alone would make X5 exactly as
+    calibrated as a continuous covariate (unlike rpart, which loses cuts
+    to ties), but `sctest_continuous()` also re-windows `to` at the tie run
+    that straddles .85, and that makes X5's p too large; X5 is
+    under-selected by about 1 point at every n (see "Why X5 is
+    under-selected" below).
   - The asymptotic over-selection of X6 shrinks with n
     (`check-sim5-mechanism.R`, step 2: n = 100 vs n = 1000).
 
@@ -843,8 +871,11 @@ Hothorn's setting; Simulation V is built to show whether and why.
   | 4. windows | n = 100: positions 15-85 (71 cuts); n = 96: 14-81 (68); X5 has 6-7 realizable cuts in the window, but maxLM evaluates all positions |
 
   At n = 100 the binary X6 is over-selected (its Goodman interval excludes
-  1/6) and X5 is slightly under-selected; at n = 1000 X6's excess has
-  shrunk to within its interval.
+  1/6); at n = 1000 X6's excess has shrunk to within its interval. Step 2's
+  X5 rates (13.9 and 14.3 percent at R = 2000) are low draws; pooled over
+  larger runs of the same code path the shipped X5 rate is 0.149 (MCSE
+  0.0012) at n = 100 and 0.156 (0.0033, including step 2) at n = 1000
+  (next bullets).
 - **Permutation arms: conditionally exact given the scores.** libcoin's
   maxstat and coin's independence test give Monte Carlo p-values that are
   exact under permutation for every covariate type, so the six null
@@ -870,22 +901,110 @@ Hothorn's setting; Simulation V is built to show whether and why.
     at n = 1000 (step 2). The N = 96 condition of Simulation I shows the
     same direction (the asymptotic maxLM / maxLMo arms are predicted to be
     conservative there).
-  - The under-selection of X5 is a feature of the tie handling and does
-    not vanish with n: step 2 gives 13.9 percent at n = 100 and 14.3
-    percent at n = 1000 (about 2.9 SE below 1/6; gof p = .011 at
-    n = 1000). `sctest_continuous()` narrows `to` only when the argmax
-    falls at or beyond the tie run that straddles .85, and then
-    recomputes the p-value on the narrower window. That re-windowing
-    depends on the data and removes large maxima, so X5's p is
-    conservative in its lower tail, the tail that decides the forced
-    selection. Only the `to` side is corrected; the `from` side still
-    evaluates positions inside tie runs. A direct check (Brownian-bridge
-    scores with q = 6 passed through `semtree:::sctest_continuous()`,
-    3000 replications) gave P(p <= .05) of .043 (continuous) vs .037 (X5)
-    at n = 100 and .056 vs .048 at n = 1000, with P(p <= .5) equal at
-    n = 1000 (.475 each); the n = 1000 gap alone is only about 1.5 SE, but
-    together with step 2 it points to a persistent lower-tail
-    conservatism for tied covariates.
+  - The under-selection of X5 does not vanish with n; it is a fixed
+    defect of the asymptotic code, explained in the next bullet.
+- **Why X5 is under-selected (asymptotic arm; `check-x5-ties.R`).**
+  - *Cause.* The data-dependent re-window of `to` in
+    `sctest_continuous()` (`R/sctest_continuous.R`, lines 43-68,
+    identical to upstream 906d872; filed as
+    `reports/score-maxlm-tied-numeric/` on the development branch). Let s
+    be the first row of the tie run of X5 that contains row
+    n2 = floor(.85 n) = 85. If the maximum over rows 15..85 falls in that
+    run, the function drops rows s..85, takes the maximum again over
+    15..(s - 1) and computes p from supLM(.15, (s - 1) / n); otherwise it
+    uses supLM(.15, .85). Either way the reported statistic is the
+    maximum over 15..(s - 1) (in 99.6 percent of replications at n = 100,
+    all exceptions being the float quirk below; 100 percent at n = 1000),
+    but in the roughly 86 percent of replications where the block does
+    not fire this shorter-window maximum is judged against the
+    full-window null. So X5's p is stochastically too large, and the
+    forced split, which takes the smallest p, picks X5 too rarely. The
+    effect depends on the share of cases in the dropped run (mean
+    (85 - s + 1) / n = .048 at n = 100 and .049 at n = 1000), not on n.
+  - *Why removing the block is exactly fair.* Under H0 the score rows are
+    exchangeable and independent of X5 (template redraws depend on the
+    outcomes only), so the stable `order()` by X5 is a uniformly random
+    permutation of the rows, and the process at every position 15..85,
+    inside tie runs included, has the same joint distribution as for a
+    continuous covariate. Ties, the evaluation of positions inside tie
+    runs, their row order and the uncorrected `from` side therefore
+    contribute nothing; only the re-window does.
+  - *Experiment.* `check-x5-ties.R` runs the Sim V null path
+    (`generate_sim5()`, `fit_template()`, a forced asymptotic tree) and
+    evaluates, for every numeric covariate, the shipped function (S) and
+    the same test without lines 43-68 (N: maximum over 15..85,
+    supLM(.15, .85)) on the identical score process. The tree's selection
+    equals the argmin of the recorded S p-values in every replication,
+    and S = N for X1-X4 in every call. The table pools three independent
+    runs (the analysis runs of 2026-12-22 at n = 100 with R = 20,000 and
+    24,000 and at n = 1000 with R = 4000 and 4000, and the script's own
+    run, seeds 20261224 / 20261225, R = 8000 / 2000, 19 minutes on 4
+    cores); inverse-variance pooled, MCSE in parentheses:
+
+    | | n = 100 (R = 52,000) | n = 1000 (R = 10,000) | script run, n = 100 / 1000 |
+    |---|---|---|---|
+    | X5 selection, paired N - S (pp) | **+1.16 (0.05)** | **+0.97 (0.10)** | +1.29 (0.13) / +0.85 (0.21) |
+    | re-window fired (percent of replications) | 13.6 (0.15) | 12.7 (0.3) | 13.4 / 13.0 |
+    | own X5 P(p <= .5), paired S - N (pp) | -2.16 (0.06) | -2.31 (0.15) | -2.14 / -2.10 |
+    | own X5 P(p <= .05), paired S - N (pp) | -0.56 (0.03) | -0.42 (0.06) | -0.54 / -0.35 |
+    | own X5 P(p <= .05/6), paired S - N (pp) | -0.14 (0.02) | -0.10 (0.05) in one earlier run | -0.06 / 0.00 |
+    | P(Bonferroni split on X5), paired N - S (pp) | +0.14 (0.02) | +0.05 (0.035), +0.10 (0.05) in the earlier runs | +0.06 / 0.00 |
+
+    Every change of the selected covariate happens in a replication where
+    the block fired (0 changes elsewhere, in every run). Where it fires at
+    n = 100, P(p <= .05) for X5 is .024 shipped vs .063 without the
+    re-window (one run, R = 20,000).
+  - *Removing the block closes the gap.* X5's forced selection minus the
+    mean of X1-X4 at n = 100, pooled over the three runs: S -1.14 pp
+    (0.19), N +0.25 (0.19). In real trees grown with the patched function
+    (R = 8000) the selection equals argmin(N) in every replication and
+    X5 is selected at 0.162, X5 - mean(X1-X4) = +0.24 pp (0.50). The
+    unpaired contrasts vary between runs more than their MCSEs suggest
+    (heterogeneity p = .014 for both S and N; the script run alone gives
+    S -0.15 (0.50) and N +1.41 (0.51)), and the deep-tail rows of the
+    table do too (runs 0.06 to 0.20 pp in absolute value, heterogeneity
+    p = .002 and .004), so their pooled MCSEs are optimistic. The paired main effect is
+    homogeneous across runs (p = .57 at n = 100, .58 at n = 1000).
+  - *Size and where it matters.* About -1.1 points of forced selection
+    against a target of 16.7 at n = 100, and about -1.0 at n = 1000: it
+    does not shrink with n. In absolute points it acts mostly in the bulk
+    of the p distribution (P(p <= .5) -2.2 pp), but relative to the level
+    the tail is hit harder (-5 percent at .5, -12 at .05, about -14 at
+    .05/6, n = 100). The familywise type I error of the Bonferroni tree is
+    unaffected (5.2-5.6 percent for S and N at n = 100).
+  - *Pilot vs `check-sim5-mechanism.R`.* The pilot's 0.156 (R = 5000) and
+    step 2's 0.139 (R = 2000) run the same code path as this experiment
+    (generator and controls unchanged since 2924b9a apart from the
+    `sim_alpha()` wrapper). Against the pooled 0.149 (five runs, 92,000
+    replications, MCSE 0.0012) they are z = +1.4 and -1.3: Monte Carlo
+    error. At n = 1000 the four runs (4000, 4000, step 2's 2000 and the
+    script's 2000) give 0.162, 0.161, 0.143 and 0.145, pooled 0.156
+    (0.0033); they scatter somewhat more than expected (heterogeneity
+    p = .09).
+  - *Ruled out on the code path.* No NA p-values; no exact ties at the
+    minimum p, so the larger-statistic tie-break is never used;
+    `min.bucket = 10` does not bind (n1 = 15, n2 = 85); the Bonferroni
+    factor is monotone and cannot change the argmin; X5's half-mass end
+    levels 0 and 1 lie outside 15..85 and matter only through where the
+    run of 0.8 ends.
+  - *Float quirk.* The block finds the straddling run with
+    `cumsum(proportions(table()))`, which can exceed .85 by rounding when
+    exactly 85 cases are at or below a value. That marks a run ending at
+    row 85 as straddling in 1.8 percent of X5 tests at n = 100 (0.03 percent
+    at n = 1000) and changes the p in 0.4 percent (never at n = 1000).
+    Integer counts avoid it.
+  - *Fix (not applied; semtree's code is unchanged on this branch).*
+    Compute the statistic over all positions n1..n2 with p from
+    supLM(from, to), and choose the realized cut point separately as the
+    best run end inside the window, as ctree separates the test from the
+    cut-point search. The bug report's patch does this; with it the
+    report's reprex gives identical results for the tied covariate with
+    and without the re-window, and `test-score-tests.R` and
+    `test-splitting-unordered.R` still pass. Restricting the maximum to
+    run ends while keeping the supLM p-value (the fix suggested in
+    `score-continuous-tie-runs`) is not a remedy here: in a single
+    analysis run (R = 20,000, not replicated) it halved X5's forced
+    selection, to about 0.08.
 - **Consequence under the alternative.** It was expected that the
   asymptotic preference for a binary covariate would flatter the
   asymptotic P(X6 | root split) curve in Hothorn's alternative, where X6
