@@ -81,10 +81,21 @@ lav_multigroup <- function(model, subset1, subset2, constraints) {
   # (4) run the model
   
   fitfun <- getExportedValue("lavaan", model@Options$model.type)
-  mg_fit <- try(suppressWarnings(do.call("fitfun", c(
-    list(quote(jpart), data = quote(joinset), group = grpname,
-         missing = model@Options$missing),
-    lavaan_fit_options()))), silent = TRUE)
+  mg_fit <- try(
+    suppressWarnings(do.call(
+      "fitfun",
+      c(
+        list(
+          quote(jpart),
+          data = quote(joinset),
+          group = grpname,
+          missing = model@Options$missing
+        ),
+        lavaan_fit_options()
+      )
+    )),
+    silent = TRUE
+  )
   
   #partable(mg_fit)
 

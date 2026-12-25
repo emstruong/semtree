@@ -22,4 +22,3 @@ error.log
 vignettes/vignette-cache
 inst/extdata/cache.rds
 ^README_files*
-^inst/benchmarks$

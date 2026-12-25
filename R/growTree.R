@@ -134,14 +134,23 @@ growTree <- function(model = NULL, mydata = NULL,
     if (control$sem.prog == "lavaan") {
       ## refit on node data, keeping estimator and ordinal declarations
       fitfun <- getExportedValue("lavaan", model@Options$model.type)
-      node$model <- try(suppressWarnings(do.call("fitfun", c(
-        list(quote(lavaan::parTable(model)),
-             data             = quote(mydata),
-             ordered          = lavaan::lavNames(model, "ov.ord"),
-             estimator        = model@Options$estimator,
-             parameterization = model@Options$parameterization,
-             missing          = model@Options$missing),
-        lavaan_fit_options(control$lavaan.fast)))), silent = TRUE)
+      node$model <- try(
+        suppressWarnings(do.call(
+          "fitfun",
+          c(
+            list(
+              quote(lavaan::parTable(model)),
+              data = quote(mydata),
+              ordered = lavaan::lavNames(model, "ov.ord"),
+              estimator = model@Options$estimator,
+              parameterization = model@Options$parameterization,
+              missing = model@Options$missing
+            ),
+            lavaan_fit_options(control$lavaan.fast)
+          )
+        )),
+        silent = TRUE
+      )
     }
     ## 26.06.2022: Added code for ctsem models
     if (control$sem.prog == "ctsem") {

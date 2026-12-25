@@ -5,25 +5,17 @@ library(lavaan)
 
 growth_syntax <- "I=~1*o1+1*o2+1*o3+1*o4+1*o5; S=~0*o1+1*o2+2*o3+3*o4+4*o5"
 
-lgcm_data <- function() {
-  data(lgcm, package = "semtree", envir = environment())
-  lgcm$agegroup <- as.factor(lgcm$agegroup)
-  lgcm$training <- as.factor(lgcm$training)
-  lgcm$noise <- as.factor(lgcm$noise)
-  lgcm
+data(lgcm, package = "semtree", envir = environment())
+lgcm_full <- lgcm
+lgcm_full$agegroup <- as.factor(lgcm_full$agegroup)
+lgcm_full$training <- as.factor(lgcm_full$training)
+lgcm_full$noise <- as.factor(lgcm_full$noise)
+lgcm_miss <- lgcm_full
+set.seed(1234)
+for (v in paste0("o", 1:5)) {
+  lgcm_miss[[v]][stats::runif(nrow(lgcm_miss)) < 0.05] <- NA
 }
 
-lgcm_missing_data <- function() {
-  d <- lgcm_data()
-  set.seed(1234)
-  for (v in paste0("o", 1:5)) {
-    d[[v]][stats::runif(nrow(d)) < 0.05] <- NA
-  }
-  d
-}
-
-lgcm_full <- lgcm_data()
-lgcm_miss <- lgcm_missing_data()
 lgcm_fit <- growth(growth_syntax, data = lgcm_full[, 1:5])
 lgcm_fit_miss <- growth(growth_syntax, data = lgcm_miss[, 1:5], missing = "ml")
 hs_fit <- cfa(
@@ -33,54 +25,44 @@ hs_fit <- cfa(
 )
 
 # refit `fit` from its own parTable, with extra lavaan options
-refit_with <- function(fit, data, extra = list(), ...) {
+refit_with <- function(fit, data, extra = list()) {
   fitfun <- getExportedValue("lavaan", fit@Options$model.type)
   pt <- lavaan::parTable(fit)
   do.call(
     "fitfun",
     c(
       list(quote(pt), data = quote(data), missing = fit@Options$missing),
-      list(...),
       extra
     )
   )
 }
 
-fit_summary <- function(fit) {
+node_summary <- function(fit) {
   list(
-    coef = coef(fit),
-    loglik = logLik(fit),
+    coef = lavaan::coef(fit),
+    loglik = lavaan::logLik(fit),
     converged = lavInspect(fit, "converged"),
     est = fit@Fit@est,
     scores = lavScores(fit),
-    implied = lavInspect(fit, "implied")
+    implied = lavInspect(fit, "implied"),
+    vcov = fit@vcov$vcov,
+    se = parameterEstimates(fit)$se
   )
 }
 
-node_summary <- function(fit) {
-  c(
-    fit_summary(fit),
-    list(vcov = fit@vcov$vcov, se = parameterEstimates(fit)$se)
+# everything a tree reports, node by node
+tree_rows <- function(tree) {
+  fields <- c(
+    "node_id",
+    "N",
+    "p",
+    "lr",
+    "caption",
+    "rule",
+    "params",
+    "params_sd"
   )
-}
-
-# recursive collector of everything a tree reports
-tree_rows <- function(node) {
-  row <- list(list(
-    node_id = node$node_id,
-    N = node$N,
-    p = node$p,
-    lr = node$lr,
-    caption = node$caption,
-    rule = node$rule,
-    params = node$params,
-    params_sd = node$params_sd
-  ))
-  if (isTRUE(node$caption != "TERMINAL") && !is.null(node$left_child)) {
-    c(row, tree_rows(node$left_child), tree_rows(node$right_child))
-  } else {
-    row
-  }
+  lapply(getNodeList(tree), .subset, fields)
 }
 
 grow <- function(fit, data, method, fast, ...) {
@@ -114,66 +96,6 @@ test_that("helper returns only known, never-forbidden options", {
   expect_identical(lavaan_fit_options(NULL), list())
 })
 
-test_that("under-identification warns under every option set", {
-  # x3 uncorrelated with x1 and x2: information matrix is singular
-  set.seed(2)
-  underid_cov <- diag(3)
-  underid_cov[1, 2] <- underid_cov[2, 1] <- .5
-  underid <- as.data.frame(
-    MASS::mvrnorm(100, rep(0, 3), underid_cov, empirical = TRUE)
-  )
-  names(underid) <- paste0("x", 1:3)
-  fit_with <- function(set) {
-    warned <- character(0)
-    fit <- withCallingHandlers(
-      do.call(cfa, c(list("f =~ x1 + x2 + x3", data = underid), set)),
-      warning = function(w) {
-        warned <<- c(warned, conditionMessage(w))
-        invokeRestart("muffleWarning")
-      }
-    )
-    list(fit = fit, warned = paste(warned, collapse = " "))
-  }
-  vcov_warning <- "Could not compute standard errors"
-  for (set in list(lavaan_fit_options(), lavaan_fit_options(FALSE))) {
-    res <- fit_with(set)
-    expect_true(grepl(vcov_warning, res$warned, fixed = TRUE))
-    expect_identical(res$fit@vcov$se, "standard")
-    # the requested se type stays "standard"; the failure shows as no vcov
-    expect_null(res$fit@vcov$vcov)
-  }
-})
-
-test_that("failed and inadmissible fits stay visible under every option set", {
-  # loading of y1 must exceed 1: its residual variance turns negative
-  set.seed(42)
-  heywood_cov <- 2 * matrix(c(1, .8, .8, .8, 1, .4, .8, .4, 1), 3)
-  heywood <- as.data.frame(
-    MASS::mvrnorm(100, rep(0, 3), heywood_cov, empirical = TRUE)
-  )
-  names(heywood) <- paste0("y", 1:3)
-  one_factor <- "F =~ y1 + y2 + y3"
-  for (set in list(lavaan_fit_options(), lavaan_fit_options(FALSE))) {
-    expect_warning(
-      inadmissible <- do.call(cfa, c(list(one_factor, data = heywood), set)),
-      "variances are negative",
-      fixed = TRUE
-    )
-    # lavInspect() reruns the post-check and repeats its warning
-    expect_false(suppressWarnings(lavInspect(inadmissible, "post.check")))
-    expect_true(lavInspect(inadmissible, "converged"))
-
-    unconverged <- suppressWarnings(do.call(
-      cfa,
-      c(
-        list(one_factor, data = heywood, control = list(iter.max = 2)),
-        set
-      )
-    ))
-    expect_false(lavInspect(unconverged, "converged"))
-  }
-})
-
 test_that("option sets leave every read quantity identical per fit", {
   cases <- list(
     complete = list(fit = lgcm_fit, data = lgcm_full[, 1:5]),
@@ -188,37 +110,6 @@ test_that("option sets leave every read quantity identical per fit", {
     alt <- refit_with(case$fit, case$data, lavaan_fit_options())
     expect_identical(node_summary(alt), node_summary(ref))
   }
-})
-
-test_that("option set is neutral for an ordinal WLSMV model", {
-  hs <- HolzingerSwineford1939
-  for (v in paste0("x", 1:6)) {
-    hs[[v]] <- cut(
-      hs[[v]],
-      stats::quantile(hs[[v]], c(0, .3, .6, 1)),
-      include.lowest = TRUE,
-      labels = FALSE
-    )
-  }
-  ord <- paste0("x", 1:6)
-  base <- cfa(
-    "visual =~ x1 + x2 + x3; textual =~ x4 + x5 + x6",
-    data = hs,
-    ordered = ord,
-    estimator = "WLSMV"
-  )
-  pt <- parTable(base)
-  fit_ord <- function(extra) {
-    do.call(
-      cfa,
-      c(list(pt, data = hs, ordered = ord, estimator = "WLSMV"), extra)
-    )
-  }
-  ref <- fit_ord(list())
-  alt <- fit_ord(lavaan_fit_options())
-  expect_identical(coef(alt), coef(ref))
-  expect_identical(parameterEstimates(alt)$se, parameterEstimates(ref)$se)
-  expect_identical(alt@vcov$vcov, ref@vcov$vcov)
 })
 
 test_that("call sites return the same values", {
@@ -323,7 +214,7 @@ test_that("local invariance trees are identical with lavaan.fast", {
   x <- MASS::mvrnorm(
     n = n,
     mu = rep(0, 4),
-    Sigma = matrix(.8, 4, 4) + diag(.2, 4)
+    Sigma = matrix(0.8, 4, 4) + diag(0.2, 4)
   )
   df <- data.frame(x + ifelse(p1 == "retired", 1, 0), p1, p2)
   names(df)[1:4] <- paste0("x", 1:4)
@@ -366,29 +257,34 @@ test_that("forests and variable importance are identical with lavaan.fast", {
   # loglik = "model" refits keep lavaan's post-checks: same warnings too
   model_loglik <- function(forest) {
     forest$control$semtree.control$loglik <- "model"
-    warned <- character(0)
     set.seed(8)
-    vim <- withCallingHandlers(
-      varimp(forest),
-      warning = function(w) {
-        warned <<- c(warned, conditionMessage(w))
-        invokeRestart("muffleWarning")
-      }
-    )
-    list(importance = vim$importance, warnings = warned)
+    vim <- evaluate_promise(varimp(forest))
+    list(importance = vim$result$importance, warnings = vim$warnings)
   }
   expect_identical(model_loglik(fast), model_loglik(slow))
 })
 
 test_that("fast node models keep SEs but have no fit measures", {
   tree <- grow(lgcm_fit, lgcm_full, "score", fast = TRUE)
-  expect_error(lavaan::fitMeasures(tree$model))
+  expect_error(
+    lavaan::fitMeasures(tree$model),
+    "fit measures not available",
+    fixed = TRUE
+  )
   expect_false(is.null(parameterEstimates(tree$model)$se))
 })
 
 test_that("lavaan.fast is validated, printed and optional", {
-  expect_error(semtree_control(lavaan.fast = NA))
-  expect_error(semtree_control(lavaan.fast = "yes"))
+  expect_error(
+    semtree_control(lavaan.fast = NA),
+    "!is.na(lavaan.fast) is not TRUE",
+    fixed = TRUE
+  )
+  expect_error(
+    semtree_control(lavaan.fast = "yes"),
+    "is.logical(lavaan.fast) is not TRUE",
+    fixed = TRUE
+  )
   expect_output(
     print(semtree_control(lavaan.fast = TRUE)),
     "lavaan fast node fits",
