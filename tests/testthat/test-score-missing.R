@@ -218,7 +218,9 @@ test_that("a sparsely observed covariate is skipped, not the whole node", {
   sparse$z[-(1:4)] <- NA
   fit <- lavaan(lav_model, data = sparse)
   expect_output(
-    tree <- semtree(fit, data = sparse, control = ctrl),
+    {
+      tree <- semtree(fit, data = sparse, control = ctrl)
+    },
     "Skipping the score test of z"
   )
   expect_equal(tree$rule$name, "w")

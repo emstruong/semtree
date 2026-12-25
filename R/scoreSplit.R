@@ -39,10 +39,15 @@ ScoreSplit <- function(model = NULL, mydata = NULL, control = NULL,
     Scores[unlist(lavaan::lavInspect(model, "empty.idx")), ] <- NA
   }
   if (NROW(Scores) != nrow(mydata)) {
-    ui_stop("The score matrix has ", NROW(Scores), " rows but the data have ",
-            nrow(mydata), " rows. Scores cannot be matched to cases.")
+    ui_stop(
+      "The score matrix has ",
+      NROW(Scores),
+      " rows but the data have ",
+      nrow(mydata),
+      " rows. Scores cannot be matched to cases."
+    )
   }
-  
+
   # label scores from lavaan models
   # removes duplicate parameter names
   if (control$sem.prog == "lavaan") {
@@ -109,7 +114,7 @@ ScoreSplit <- function(model = NULL, mydata = NULL, control = NULL,
       Scores <- sweep(Scores, 2, colMeans(Scores))
       vcov. <- NULL
     }
-    
+
     covariate <- mydata[,cur_col]
     n_unique_cov_values <- length(unique(covariate))
     # check if covariate has more than one unique value

@@ -57,8 +57,10 @@ surrogate_direction <- function(rule_surrogates, rows) {
   direction <- rep(NA, nrow(rows))
   for (rule in rule_surrogates) {
     undecided <- is.na(direction)
-    direction[undecided] <- do.call(rule$relation,
-                                    list(rows[undecided, rule$name], rule$value))
+    direction[undecided] <- do.call(
+      rule$relation,
+      list(rows[undecided, rule$name], rule$value)
+    )
   }
   direction
 }

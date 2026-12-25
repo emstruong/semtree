@@ -61,11 +61,15 @@ mxScores_standard <- function(x, control) {
   # Missing values in the model variables: casewise FIML scores
   if (anyNA(data_obs)) {
     exp_means <- OpenMx::mxGetExpected(model = x, component = "means")
-    return(mxScores_fiml(data_obs = data_obs, exp_cov = exp_cov,
-                         exp_means = exp_means, jac = jac,
-                         mean_structure = mean_structure))
+    return(mxScores_fiml(
+      data_obs = data_obs,
+      exp_cov = exp_cov,
+      exp_means = exp_means,
+      jac = jac,
+      mean_structure = mean_structure
+    ))
   }
-  
+
   # Calculate weight matrix
   Dup <- lavaan::lav_matrix_duplication(n = p)
   V <- 0.5 * t(Dup) %*% kronecker(X = exp_cov_inv, Y = exp_cov_inv) %*% Dup
@@ -109,35 +113,36 @@ mxScores_standard <- function(x, control) {
 # the model-implied covariance matrix (zero for the missing variables).
 # Cases without any observed model variable get NA scores.
 mxScores_fiml <- function(data_obs, exp_cov, exp_means, jac, mean_structure) {
-  
   p <- NCOL(data_obs)
   p_star <- p * (p + 1) / 2
   Dup <- lavaan::lav_matrix_duplication(n = p)
-  
+
   data_obs <- as.matrix(data_obs)
   is_observed <- !is.na(data_obs)
   deviations <- sweep(data_obs, 2, c(exp_means))
   deviations[!is_observed] <- 0
   patterns <- apply(is_observed, 1, paste0, collapse = "")
-  
+
   scores <- matrix(NA, nrow = NROW(data_obs), ncol = NCOL(jac))
   colnames(scores) <- colnames(jac)
-  
+
   for (pattern in unique(patterns)) {
     rows <- which(patterns == pattern)
     observed <- is_observed[rows[1], ]
-    if (!any(observed)) next
-    
+    if (!any(observed)) {
+      next
+    }
+
     exp_cov_inv <- matrix(0, nrow = p, ncol = p)
-    exp_cov_inv[observed, observed] <- solve(exp_cov[observed, observed, drop = FALSE])
+    exp_cov_inv[observed, observed] <- solve(
+      exp_cov[observed, observed, drop = FALSE]
+    )
     V <- 0.5 * t(Dup) %*% kronecker(X = exp_cov_inv, Y = exp_cov_inv) %*% Dup
-    
+
     dev <- deviations[rows, , drop = FALSE]
-    md <- apply(X = dev, MARGIN = 1,
-                FUN = function(x) {lavaan::lav_matrix_vech(x %*% t(x))}) |>
-      matrix(ncol = length(rows)) |>
-      t() |>
-      sweep(2, lavaan::lav_matrix_vech(exp_cov))
+    md <- apply(dev, 1, function(x) lavaan::lav_matrix_vech(tcrossprod(x)))
+    md <- t(matrix(md, ncol = length(rows)))
+    md <- sweep(md, 2, lavaan::lav_matrix_vech(exp_cov))
     if (mean_structure) {
       V_m_cov <- matrix(data = 0, nrow = p_star + p, ncol = p_star + p)
       V_m_cov[seq_len(p_star), seq_len(p_star)] <- V
@@ -145,10 +150,10 @@ mxScores_fiml <- function(data_obs, exp_cov, exp_means, jac, mean_structure) {
       V <- V_m_cov
       md <- cbind(md, dev)
     }
-    
+
     scores[rows, ] <- md %*% V %*% jac
   }
-  
+
   scores
 }
 

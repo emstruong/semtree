@@ -210,7 +210,6 @@ semtree <- function(model, data = NULL, control = NULL, constraints = NULL,
     ui_stop("This method ceased to exist. Please see modern score-based tests.")
   }
 
-  
   # check whether maxLR was used with score-based tests
  # if (isTRUE(control$use.maxlr) && control$method == "score") {
 #    stop("Score-based tests and usage of maxLR is incompatible.")
@@ -421,22 +420,35 @@ semtree <- function(model, data = NULL, control = NULL, constraints = NULL,
     no_fiml_scores <- control$sem.prog == "ctsem" ||
       (control$sem.prog == "OpenMx" && OpenMx::imxHasDefinitionVariable(model))
     if (no_fiml_scores && anyNA(data[, model.ids, drop = FALSE])) {
-      ui_stop("Score tests for ctsem models and for OpenMx models with ",
-              "definition variables require model variables without missing values.")
+      ui_stop(
+        "Score tests for ctsem models and for OpenMx models with ",
+        "definition variables require model variables without missing values."
+      )
     }
     if (control$use.all && control$sem.prog != "OpenMx") {
-      ui_stop("use.all = TRUE is only available for OpenMx models. ",
-              "Use num_surrogates > 0 to route cases missing on a split variable.")
+      ui_stop(
+        "use.all = TRUE is only available for OpenMx models. ",
+        "Use num_surrogates > 0 to route cases missing on a split variable."
+      )
     }
     for (cid in covariate.ids) {
       column <- data[, cid]
       if (anyNA(column)) {
-        ui_warn("Variable ", names(data)[cid], " has ", sum(is.na(column)),
-                " missing values. Its score test uses the cases observed on it. ",
-                "If it is chosen for a split, cases missing on it are dropped ",
-                "from the child nodes unless num_surrogates > 0",
-                if (control$sem.prog == "OpenMx") " or use.all = TRUE" else "",
-                ".")
+        alternatives <- "num_surrogates > 0"
+        if (control$sem.prog == "OpenMx") {
+          alternatives <- "num_surrogates > 0 or use.all = TRUE"
+        }
+        ui_warn(
+          "Variable ",
+          names(data)[cid],
+          " has ",
+          sum(is.na(column)),
+          " missing values. Its score test uses the cases observed on it. ",
+          "If it is chosen for a split, cases missing on it are dropped ",
+          "from the child nodes unless ",
+          alternatives,
+          "."
+        )
       }
     }
   }
