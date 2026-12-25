@@ -55,7 +55,11 @@ Rscript simulation/tables.R && Rscript simulation/figures.R
 
 `pilot_added` merges its results with `pilot-summary.rds` into
 `pilot-all-summary.rds`, which `tables.R` and `figures.R` read when it
-exists. A second argument runs a subset of a stage's rows, e.g.
+exists. The committed results are the full SimDesign objects
+(`pilot.rds`, `pilot_added.rds`, `timing.rds`, `timing_added.rds`) and
+their `-summary.rds` files, plus `pilot-all-summary.rds` and
+`pilot-timing.csv`; smoke-test outputs stay local (`simulation/.gitignore`).
+A second argument runs a subset of a stage's rows, e.g.
 `Rscript simulation/run-pilot.R smoke 100:168` or `... smoke 19,150:152`
 (comma-separated integers and ranges; outputs named
 `smoke_rows100to168`).

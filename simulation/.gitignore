@@ -1,9 +1,17 @@
-# SimDesign's per-replication temp files and full results stay local;
-# only the small pilot outputs, tables and figures are committed
+# SimDesign's per-replication temp files and the smoke-test runs stay local;
+# the pilot and timing results (full and summary), tables and figures are
+# committed
 results/*
+!results/pilot.rds
 !results/pilot-summary.rds
+!results/pilot_added.rds
+!results/pilot_added-summary.rds
 !results/pilot-all-summary.rds
 !results/pilot-timing.csv
+!results/timing.rds
+!results/timing-summary.rds
+!results/timing_added.rds
+!results/timing_added-summary.rds
 !results/tables/
 !results/figures/
 hpc/array-plan.rds
