@@ -136,7 +136,8 @@ data.frame(
     shipped$p.value,
     strucchange::supLM(from, to)$computePval(shipped$statistic, nproc = q),
     p_no_rewindow(pr$scus)
-  )
+  ),
+  stringsAsFactors = FALSE
 ) |>
   print(digits = 4, right = FALSE)
 
@@ -169,8 +170,7 @@ one <- function(i) {
 }
 p <- vapply(seq_len(R), one, numeric(3)) |> t()
 
-mcse <- \(z) sd(z) / sqrt(length(z))
-est <- \(z) sprintf("%.4f (%.4f)", mean(z), mcse(z))
+est <- \(z) sprintf("%.4f (%.4f)", mean(z), sd(z) / sqrt(length(z)))
 cat("\nR =", R, "null replications, n =", n, ", q =", q, "\n")
 data.frame(
   p_value = c(
@@ -182,7 +182,8 @@ data.frame(
   `P(p <= .5)` = apply(p <= 0.5, 2, est),
   `mean p` = apply(p, 2, est),
   check.names = FALSE,
-  row.names = NULL
+  row.names = NULL,
+  stringsAsFactors = FALSE
 ) |>
   print(right = FALSE)
 

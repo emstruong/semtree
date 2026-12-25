@@ -26,7 +26,7 @@ this happened in 1-3 of 9900 trees per method.
 
 - semtree 0.11.0 at commit `906d872`
 - R 4.6.2, lavaan 0.7.4, OpenMx 2.23.3, strucchange 1.6.0, sandwich 3.1.3,
-  MASS 7.3.66, pkgload 1.5.3
+  MASS 7.3.66, devtools 2.5.2
 - Linux
 
 ## How to run
@@ -81,7 +81,7 @@ Node 2 (the g1 = 'b' child of the root)
   converged: TRUE
   post.check: FALSE
   negative variances: y3 ~~ y3 = -1.146
-  semtree:::checkModel(node model, ctrl): FALSE
+  checkModel(node model, ctrl): FALSE
   yet it is split on: g2 %in% x  p = 6.36e-16
 ```
 

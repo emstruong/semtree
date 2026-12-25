@@ -37,9 +37,8 @@ replications <- chunks |>
   }) |>
   unlist() |>
   unname()
-chunk_seconds <- (sec_per_rep / speed_factor) |>
-  rep(times = chunks) |>
-  (\(sec) unname(sec) * replications)()
+chunk_seconds <- unname(rep(sec_per_rep / speed_factor, times = chunks)) *
+  replications
 
 # 2. Pack chunks into tasks, largest first (first-fit decreasing).
 task_of_row <- integer(nrow(expanded))

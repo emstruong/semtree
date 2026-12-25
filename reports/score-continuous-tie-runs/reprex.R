@@ -12,6 +12,9 @@ if (nzchar(semtree_src)) {
 } else {
   suppressMessages(library(semtree))
 }
+vcov_semtree.lavaan <- getFromNamespace("vcov_semtree.lavaan", "semtree")
+gefp_semtree <- getFromNamespace("gefp_semtree", "semtree")
+sctest_continuous <- getFromNamespace("sctest_continuous", "semtree")
 suppressMessages(library(lavaan))
 
 # Pure noise: x is a binary numeric covariate (210 zeros, 190 ones) that is
@@ -48,7 +51,8 @@ lm_k <- rowSums(csp^2) / (tt * (1 - tt))
 
 # The only split x can realize is after the last 0 (k = 210).
 k_real <- sum(x_sorted == 0)
-k_max <- which.max(lm_k[60:k_real]) + 59
+k_from <- floor(0.15 * n) # first position sctest_continuous() scans
+k_max <- which.max(lm_k[k_from:k_real]) + k_from - 1
 data.frame(
   position = c(
     "max inside the 0-block (unrealizable)",
@@ -58,7 +62,8 @@ data.frame(
   x_at_k = x_sorted[c(k_max, k_real)],
   x_at_k_plus_1 = x_sorted[c(k_max, k_real) + 1],
   LM = lm_k[c(k_max, k_real)],
-  row.names = NULL
+  row.names = NULL,
+  stringsAsFactors = FALSE
 ) |>
   print()
 

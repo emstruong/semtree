@@ -21,10 +21,11 @@
 
 semtree_src <- Sys.getenv("SEMTREE_SRC")
 if (nzchar(semtree_src)) {
-  suppressMessages(pkgload::load_all(semtree_src, quiet = TRUE))
+  suppressMessages(devtools::load_all(semtree_src, quiet = TRUE))
 } else {
   suppressMessages(library(semtree))
 }
+checkModel <- getFromNamespace("checkModel", "semtree")
 suppressMessages(library(lavaan))
 
 cat("R:", R.version.string, "\n")
@@ -126,8 +127,8 @@ cat(
 )
 cat("  negative variances:", negative_variances(node$model), "\n")
 cat(
-  "  semtree:::checkModel(node model, ctrl):",
-  semtree:::checkModel(node$model, ctrl),
+  "  checkModel(node model, ctrl):",
+  checkModel(node$model, ctrl),
   "\n"
 )
 cat(
@@ -141,7 +142,8 @@ cat(
 )
 
 # The same fit as growTree() makes, but with warnings captured, not suppressed.
-hidden <- character()
+caught <- new.env()
+caught$hidden <- character()
 withCallingHandlers(
   cfa(
     parTable(fit),
@@ -152,13 +154,13 @@ withCallingHandlers(
     missing = fit@Options$missing
   ),
   warning = function(w) {
-    hidden <<- c(hidden, trimws(conditionMessage(w)))
+    caught$hidden <- c(caught$hidden, trimws(conditionMessage(w)))
     invokeRestart("muffleWarning")
   }
 ) |>
   invisible()
 cat("lavaan warnings that semtree suppressed for this node:\n")
-cat(paste0("  - ", hidden), sep = "\n")
+cat(paste0("  - ", caught$hidden), sep = "\n")
 cat("\n")
 
 # ---- Other seeds: structural, not seed-specific ------------------------------

@@ -14,10 +14,13 @@
 
 semtree_src <- Sys.getenv("SEMTREE_SRC")
 if (nzchar(semtree_src)) {
-  suppressMessages(pkgload::load_all(semtree_src, quiet = TRUE))
+  suppressMessages(devtools::load_all(semtree_src, quiet = TRUE))
 } else {
   suppressMessages(library(semtree))
 }
+checkModel <- getFromNamespace("checkModel", "semtree")
+containsHeywoodCases <- getFromNamespace("containsHeywoodCases", "semtree")
+mxAddNewModelData <- getFromNamespace("mxAddNewModelData", "semtree")
 suppressMessages(library(OpenMx))
 mxOption(NULL, "Number of Threads", 1)
 
@@ -47,7 +50,7 @@ cat("MASS:", format(packageVersion("MASS")), "\n\n")
 # ---------------------------------------------------------------------------
 manifests <- c("x1", "x2", "x3")
 healthy <- matrix(c(1.5, 1, 1, 1, 1.5, 1, 1, 1, 1.5), 3)
-heywood <- matrix(c(1, .8, .8, .8, 1, .5, .8, .5, 1), 3)
+heywood <- matrix(c(1, 0.8, 0.8, 0.8, 1, 0.5, 0.8, 0.5, 1), 3)
 
 cell <- function(n, mu, sigma, g, z) {
   x <- MASS::mvrnorm(n, mu, sigma, empirical = TRUE)
@@ -89,22 +92,28 @@ fit <- mxRun(model, silent = TRUE)
 # Grow a tree, recording every warning and message raised. mxTryHard's
 # progress lines go to stdout and are captured separately.
 grow <- function(control) {
-  conditions <- character()
-  tree <- NULL
-  console <- capture.output(
+  caught <- new.env()
+  caught$conditions <- character()
+  console <- capture.output({
     tree <- withCallingHandlers(
       semtree(fit, data = d, control = control),
       warning = function(w) {
-        conditions <<- c(conditions, paste("warning:", conditionMessage(w)))
+        caught$conditions <- c(
+          caught$conditions,
+          paste("warning:", conditionMessage(w))
+        )
         invokeRestart("muffleWarning")
       },
       message = function(m) {
-        conditions <<- c(conditions, paste("message:", conditionMessage(m)))
+        caught$conditions <- c(
+          caught$conditions,
+          paste("message:", conditionMessage(m))
+        )
         invokeRestart("muffleMessage")
       }
     )
-  )
-  list(tree = tree, conditions = conditions, console = console)
+  })
+  list(tree = tree, conditions = caught$conditions, console = console)
 }
 
 variances <- c("e1", "e2", "e3", "vf")
@@ -136,7 +145,7 @@ describe <- function(node) {
       paste(names(negative), "=", round(negative, 3))
     },
     "| containsHeywoodCases =",
-    semtree:::containsHeywoodCases(node$model),
+    containsHeywoodCases(node$model),
     "|",
     split,
     "\n"
@@ -190,15 +199,14 @@ if (node2$N != 300 || node2$caption == "TERMINAL") {
   node2 <- score$tree$left_child
 }
 d_g1 <- d[d$g == "1", c(manifests, "g", "z")]
-refit_tryhard <- NULL
-invisible(capture.output(suppressMessages(
-  refit_tryhard <- mxTryHard(
-    semtree:::mxAddNewModelData(fit, data = d_g1, name = "BASE MODEL"),
+invisible(capture.output({
+  refit_tryhard <- suppressMessages(mxTryHard(
+    mxAddNewModelData(fit, data = d_g1, name = "BASE MODEL"),
     paste = FALSE,
     silent = TRUE,
     bestInitsOutput = FALSE
-  )
-)))
+  ))
+}))
 refit_run <- mxRun(
   mxModel(model, mxData(d_g1[, manifests], type = "raw")),
   silent = TRUE
@@ -230,12 +238,12 @@ cat(
   "SE",
   round(refit_run$output$standardErrors["e1", 1], 3),
   "| analytic value 1 - .8 * .8 / .5 =",
-  1 - .8 * .8 / .5,
+  1 - 0.8 * 0.8 / 0.5,
   "\n"
 )
 cat(
   "checkModel(node model, default control):",
-  semtree:::checkModel(node2$model, ctrl_score),
+  checkModel(node2$model, ctrl_score),
   "\n\n"
 )
 

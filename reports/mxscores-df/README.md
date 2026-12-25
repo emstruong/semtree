@@ -28,10 +28,11 @@ up to `50f024c` (main) and on `claude/score-missing-data`.
 
 ## Reprex
 
-`reports/mxscores-df/reprex.R`. Run it from the package root:
+`reports/mxscores-df/reprex.R`. Run it with an installed semtree, or point
+`SEMTREE_SRC` at a source checkout:
 
 ```sh
-NOT_CRAN=true Rscript reports/mxscores-df/reprex.R
+SEMTREE_SRC=/path/to/semtree Rscript reports/mxscores-df/reprex.R
 ```
 
 It fits three models on complete simulated data and compares

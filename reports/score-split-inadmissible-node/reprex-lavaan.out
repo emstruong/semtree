@@ -20,7 +20,7 @@ Node 2 (the g1 = 'b' child of the root)
   converged: TRUE 
   post.check: FALSE 
   negative variances: y3 ~~ y3 = -1.146 
-  semtree:::checkModel(node model, ctrl): FALSE 
+  checkModel(node model, ctrl): FALSE 
   yet it is split on: g2 %in% x  p = 6.36e-16 
 
 lavaan warnings that semtree suppressed for this node:
