@@ -36,8 +36,12 @@ semforest_control <-
            logfile = FALSE,
            future.scheduling = 1)
   {
-    if (!is.numeric(future.scheduling) || length(future.scheduling) != 1 ||
-        is.na(future.scheduling) || future.scheduling < 1) {
+    if (
+      !is.numeric(future.scheduling) ||
+        length(future.scheduling) != 1 ||
+        is.na(future.scheduling) ||
+        future.scheduling < 1
+    ) {
       ui_stop("future.scheduling must be a single number >= 1, or Inf.")
     }
     

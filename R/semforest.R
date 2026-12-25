@@ -229,7 +229,9 @@ semforest <- function(model,
       runif(n = semforest.control$num.trees, max = .Machine$integer.max)
   }  else {
     if (!is.numeric(seeds) && !all(is.na(seeds))) {
-      ui_stop("seeds must be NULL, TRUE, or a numeric vector with one seed per tree.")
+      ui_stop(
+        "seeds must be NULL, TRUE, or a numeric vector with one seed per tree."
+      )
     }
     if (length(seeds) != semforest.control$num.trees) {
       ui_stop("Number of seeds given does not match number of trees!")
@@ -314,7 +316,9 @@ warn_multicore_threads <- function(model) {
     future::nbrOfWorkers() > 1
   if (multicore && isTRUE(threads > 1)) {
     ui_warn(
-      "plan(multicore) with OpenMx using ", threads, " threads may hang. ",
+      "plan(multicore) with OpenMx using ",
+      threads,
+      " threads may hang. ",
       "Use plan(multisession) or set ",
       "mxOption(key = \"Number of Threads\", value = 1)."
     )

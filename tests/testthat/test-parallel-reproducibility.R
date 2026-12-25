@@ -1,6 +1,6 @@
 # Shared fixtures come first because testthat runs each test_that() as read.
 
-make_fixture <- function() {
+fx <- local({
   set.seed(2024)
   n <- 300
   df <- data.frame(matrix(rnorm(n * 6), ncol = 6))
@@ -10,9 +10,7 @@ make_fixture <- function() {
   df$y <- 0.2 * df$x + ifelse(df$mod > 0, 0.8, -0.8) * df$x + rnorm(n)
   model <- lavaan::sem("y ~ x", data = df[, c("x", "y")], meanstructure = TRUE)
   list(model = model, data = df)
-}
-
-fx <- make_fixture()
+})
 
 forest_control <- function(future.scheduling = 1, num.trees = 4) {
   semforest_control(
@@ -25,12 +23,9 @@ forest_control <- function(future.scheduling = 1, num.trees = 4) {
 
 grow <- function(control = forest_control(), seed = 1, ...) {
   set.seed(seed)
-  utils::capture.output(
-    forest <- suppressMessages(
-      semforest(fx$model, fx$data, control = control, ...)
-    )
-  )
-  forest
+  sink(tempfile())
+  on.exit(sink(), add = TRUE)
+  suppressMessages(semforest(fx$model, fx$data, control = control, ...))
 }
 
 grow_loudly <- function(control, ...) {
@@ -38,7 +33,7 @@ grow_loudly <- function(control, ...) {
 }
 
 fingerprint <- function(forest) {
-  forest$forest |> lapply(fingerprint_node)
+  lapply(forest$forest, fingerprint_node)
 }
 
 fingerprint_node <- function(node) {
@@ -144,9 +139,9 @@ test_that("semforest() without a control emits no deprecation warning", {
 })
 
 test_that("multicore with multithreaded OpenMx warns", {
+  skip_on_cran()
   skip_if_not(parallelly::supportsMulticore(), "multicore not supported")
-  model <- OpenMx::mxModel("m") |>
-    OpenMx::mxOption("Number of Threads", 2)
+  model <- OpenMx::mxOption(OpenMx::mxModel("m"), "Number of Threads", 2)
   with_plan(future::multicore, workers = 2, {
     expect_output(warn_multicore_threads(model), "may hang", fixed = TRUE)
   })
