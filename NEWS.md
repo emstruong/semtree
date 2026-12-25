@@ -13,8 +13,8 @@
   coin/libcoin do this themselves); covariates tied at the best p-value are
   ranked by their test statistic, as in partykit::ctree (which favours
   covariates with many cut points or levels, and compares statistics on
-  different scales; see `?semtree_control`), with a warning at nodes that can split, and the ties
-  are stored in `node$result$score.ties`.
+  different scales; see `?semtree_control`), with a warning at nodes that
+  can split, and the ties are stored in `node$result$score.ties`.
 
 ## Bug fixes
 

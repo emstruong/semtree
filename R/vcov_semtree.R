@@ -21,7 +21,14 @@ vcov_semtree.lavaan <- function(x, ...) {
 # constraints. lavaan stores K differently with ceq.simple = TRUE.
 lavaan_constraint_reduction <- function(x) {
   if (x@Model@eq.constraints) {
-    return(lavaan_r2k()(x@Model))
+    # lavaan's internal function: lav_con_r2k() since lavaan 0.7,
+    # lav_constraints_R2K() before
+    r2k <- if (exists("lav_con_r2k", envir = asNamespace("lavaan"))) {
+      "lav_con_r2k"
+    } else {
+      "lav_constraints_R2K"
+    }
+    return(utils::getFromNamespace(r2k, "lavaan")(x@Model))
   }
   if (
     methods::.hasSlot(x@Model, "ceq.simple.only") &&
@@ -30,17 +37,6 @@ lavaan_constraint_reduction <- function(x) {
     return(x@Model@ceq.simple.K)
   }
   NULL
-}
-
-# lavaan's internal constraint-reduction function: lav_con_r2k() since
-# lavaan 0.7, lav_constraints_R2K() before
-lavaan_r2k <- function() {
-  name <- if (exists("lav_con_r2k", envir = asNamespace("lavaan"))) {
-    "lav_con_r2k"
-  } else {
-    "lav_constraints_R2K"
-  }
-  utils::getFromNamespace(name, "lavaan")
 }
 
 vcov_semtree.ctsemFit <- function(x, ...) {

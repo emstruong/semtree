@@ -112,19 +112,29 @@ ScoreSplit <- function(model = NULL, mydata = NULL, control = NULL,
       
       # permutation (conditional inference) version of the score test
       if (permutation) {
-        teststat <- permutation_teststat_for(cur.name, control$permutation.teststat)
+        teststat <- permutation_teststat_for(
+          cur.name,
+          control$permutation.teststat
+        )
         cur.test <- paste0(cur.test, " (permutation, ", teststat, ")")
       }
-      
+
       # peform score test
       test.results <- if (permutation) {
-        sctest_permutation(level = level, teststat = teststat,
-                           cov_sort = covariate_sorted, scus = scus,
-                           control = control, covariate = covariate,
-                           cov_name = cur.name, model = model, vcov = vcov.,
-                           scores = Scores,
-                           parm = constraints$focus.parameters,
-                           cur_col = cur_col)
+        sctest_permutation(
+          level = level,
+          teststat = teststat,
+          cov_sort = covariate_sorted,
+          scus = scus,
+          control = control,
+          covariate = covariate,
+          cov_name = cur.name,
+          model = model,
+          vcov = vcov.,
+          scores = Scores,
+          parm = constraints$focus.parameters,
+          cur_col = cur_col
+        )
       } else switch(level,
                              "metric" = sctest_continuous(
                                cov_sort = covariate_sorted,
@@ -206,10 +216,18 @@ ScoreSplit <- function(model = NULL, mydata = NULL, control = NULL,
         # (max over cut points; q or q (K - 1) df; quadratic vs maximum) are
         # not on one scale, so ties favour covariates with many cut points or
         # levels; the ties are reported and kept in result$score.ties
-        permutation_results <- rbind(permutation_results, data.frame(
-          covariate = cur.name, p.value = pval, statistic = ts))
-        is_best <- isTRUE(pval < p.max |
-                            (!is.na(name.max) & pval == p.max & ts > LL.max))
+        permutation_results <- rbind(
+          permutation_results,
+          data.frame(
+            covariate = cur.name,
+            p.value = pval,
+            statistic = ts
+          )
+        )
+        is_best <- isTRUE(
+          pval < p.max |
+            (!is.na(name.max) & pval == p.max & ts > LL.max)
+        )
       } else {
         # 18.08.2022: compare LL_ratio if p-values are zero
         # 25.11.2025: added isTRUE to catch NA in both 
@@ -254,10 +272,16 @@ ScoreSplit <- function(model = NULL, mydata = NULL, control = NULL,
   n.comp <- length(cmp.column.ids)
   
   # permutation: covariates tied at the best p-value (NULL if none)
-  score.ties <- permutation_ties(permutation_results, p.max, name.max,
-                                 split.max)
-  if (!is.null(score.ties)) warn_permutation_ties(score.ties, control$alpha)
-  
+  score.ties <- permutation_ties(
+    permutation_results,
+    p.max,
+    name.max,
+    split.max
+  )
+  if (!is.null(score.ties)) {
+    warn_permutation_ties(score.ties, control$alpha)
+  }
+
   result <- list(LL.max = LL.max, split.max = split.max, name.max = name.max,
               col.max = col.max, type.max = type.max, n.comp = n.comp,
               btn.matrix = btn.matrix, invariance.filter = NULL, p.max = p.max,

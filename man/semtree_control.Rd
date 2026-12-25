@@ -137,95 +137,37 @@ growth on very large datasets at the cost of a less exhaustive search.}
 
 \item{score.test}{Character. Distribution of the score tests used by
 `method = "score"` (ignored for other methods). `"asymptotic"` (default)
-uses the asymptotic strucchange tests (maxLM for metric, maxLMo for
-ordered and LM for unordered covariates). `"permutation"` uses Monte Carlo
-conditional inference (permutation) tests (Hothorn, Hornik &
-Zeileis, 2006): libcoin for metric and ordered covariates (maximum over
-the admissible ordered cut points, `libcoin::doTest(ordered = TRUE)`, as
-in `partykit::ctree()`) and `coin::independence_test()` for unordered
-covariates. The node model is fitted once and its case-wise scores are
-computed and decorrelated once; the resamples permute the assignment of
-covariate values to the decorrelated score rows, so there is no
-refitting. Requires the suggested packages coin and libcoin. The p-values
-are the Monte Carlo p-values b/B (b of B resampled statistics at least as
-large as the observed one) as coin/libcoin return them, except that a
-p-value of 0 is replaced by 1/(B + 1), so permutation p-values are never
-0 and the likelihood-ratio tie-break of the asymptotic tests (for p = 0)
-never applies (no refits). This override is temporary until coin/libcoin
-return (b + 1)/(B + 1) themselves; it makes the p-value grid uneven at
-the extreme (1/(B + 1) for b = 0, then 1/B for b = 1), which only
-matters when two very strong covariates are both near the minimum. The
-smallest p-value is 1/(B + 1), which matters with `bonferroni = TRUE`.
-Because p > 0 is b/B, P(p <= alpha) under the null hypothesis is
-(floor(alpha B) + 1)/(B + 1), which is slightly larger than alpha when
-alpha B is a whole number (e.g. 0.059 for B = 100 and alpha = 0.05);
-choose B such that alpha (B + 1) is a whole number (e.g. 99, 999 or
-9999). libcoin (metric and ordered covariates) counts only resampled
-statistics strictly larger than the observed one, whereas coin
-(unordered covariates) also counts equal ones. With continuous
-indicators this makes no practical difference, but with discrete
-indicators (e.g. binary or Likert items) the case-wise scores take few
-distinct values, ties with the observed statistic are frequent, and the
-libcoin p-values are too small (liberal).
-Covariates with equal permutation p-values (e.g. several at 1/(B + 1))
-are ranked by their permutation test statistic, the larger one wins.
-These statistics are on different scales for different covariate types,
-even with a single `permutation.teststat`: metric and ordered covariates
-give the maximum over their cut points, binary factors a statistic with
-q degrees of freedom and factors with K levels one with q (K - 1)
-degrees of freedom (q: number of (focus) parameters). Ties are therefore
-won more often by covariates with many cut points or many levels (e.g. a
-fine-grained recoding of a coarser covariate), which reintroduces some of
-the variable-selection bias that comparing p-values avoids. This is the
-rule partykit::ctree uses (it breaks ties in its p-value criterion by the
-raw test statistic). Further pitfalls: with a per-covariate
-`permutation.teststat`, a "quadratic" statistic is compared with a
-"maximum" one, which are on different scales altogether; ties at the
-1/(B + 1) floor only say that both covariates beat every resample, so
-which one wins says little about which effect is stronger, and the result
-can depend on `permutation.nresample` (a larger B makes such ties rarer).
-Inspect `node$result$score.ties` before interpreting the chosen covariate
-at a tied node. Ties are
-stored in the node as `node$result$score.ties`, a data frame with
-columns `covariate`, `p.value`, `statistic` and `selected` (absent
-without ties). If the tied p-value is at most `alpha`, the tie is also
-reported once per node as a message (printed with the other semtree
-messages, not an R warning).
-`par.contrib` holds the asymptotic per-parameter contributions at the
-cut point selected by the permutation test; they do not sum to the
-permutation statistic. For metric covariates, `strucchange.from`,
-`strucchange.to` and `min.bucket` give the same range of left-group sizes
-as in the asymptotic test, but only cut points that can actually be made
-(between distinct covariate values) are evaluated; for ordered covariates
-only `min.bucket` applies, and (unlike the asymptotic test) a single
-admissible cut point is tested. For reproducible trees and forests call
-`set.seed()` before `semtree()` or `semforest()`.}
+uses the asymptotic strucchange tests. `"permutation"` uses Monte Carlo
+conditional inference (permutation) tests (Hothorn, Hornik & Zeileis,
+2006), via libcoin for metric and ordered covariates and coin for
+unordered covariates (both suggested packages). The node model is fitted
+once and the resamples permute the covariate values against its
+decorrelated case-wise scores, so there is no refitting. A Monte Carlo
+p-value of 0 is reported as 1/(B + 1); choose B such that alpha (B + 1) is
+a whole number (e.g. 999 or 9999). With discrete indicators (e.g. binary
+or Likert items) the libcoin p-values are too small, because libcoin does
+not count resampled statistics equal to the observed one. Covariates tied
+at the best p-value are ranked by their test statistic, as in
+`partykit::ctree()`. These statistics are on different scales for
+different covariate types, so ties favour covariates with many cut points
+or levels. Ties are stored in `node$result$score.ties`, a data frame with
+columns `covariate`, `p.value`, `statistic` and `selected`, and are
+reported with a warning if the tied p-value is at most `alpha`. For
+reproducible trees and forests call `set.seed()` first.}
 
 \item{permutation.teststat}{Character. Test statistic of the permutation
-score tests (used only with `score.test = "permutation"`). `"quadratic"`
-(default) is the conditional quadratic form, which equals the OPG-metric
-LM/maxLM/maxLMo statistic times (n-1)/n; `"maximum"` is the maximum
-absolute standardized linear statistic (like the double-maximum
-statistic). Either a single value for all covariates, or a named
-character vector such as `c(age = "maximum", site = "quadratic")`. One
-optional unnamed element sets the statistic for unlisted covariates, e.g.
-`c("maximum", site = "quadratic")`; without it, unlisted covariates use
-`"quadratic"`. The `"scalar"` statistic of coin is not offered because
-it needs a one-dimensional linear statistic (it is not an analogue of
-maxLM or LM, and signs cancel across parameters). For metric and ordered
-covariates the cut point is selected by the same statistic; for unordered
-covariates with more than two levels the partition is always selected by
-the asymptotic (quadratic) LM search of the asymptotic test, and only the
-omnibus statistic and its p-value come from coin.}
+score tests: `"quadratic"` (default), the conditional quadratic form, or
+`"maximum"`, the maximum absolute standardized linear statistic. Either a
+single value for all covariates or a named vector such as
+`c(age = "maximum", site = "quadratic")`; one optional unnamed element sets
+the statistic for unlisted covariates, which otherwise use `"quadratic"`.
+For unordered covariates with more than two levels the partition is
+selected by the asymptotic LM search; only the omnibus statistic and its
+p-value come from coin.}
 
 \item{permutation.nresample}{Integer. Number of Monte Carlo resamples B of
-the permutation score tests (default: 9999). The cost is roughly 2 seconds
-per metric covariate per node for n = 400 and B = 9999. libcoin's memory
-grows with the square of the number K of distinct covariate values (cut
-points) times the number q of (focus) parameters, about (K q)^2 / 2
-doubles for the covariance, plus K q B doubles for the resampled
-statistics, so metric covariates with thousands of distinct values in a
-node can need several gigabytes.}
+the permutation score tests (default: 9999). libcoin's memory grows with
+the square of the number of distinct values of a metric covariate.}
 }
 \value{
 A control object containing a list of the above parameters.

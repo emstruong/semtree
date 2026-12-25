@@ -35,20 +35,20 @@ constrained_data <- function(n = 300) {
     matrix(c(31.6, 3.5, 3.5, 0.94), 2) %*%
     t(loadings) +
     diag(10.1, 4)
-  mvtnorm::rmvnorm(n, mean = drop(loadings %*% c(19.7, 5.5)), sigma = sigma) |>
-    as.data.frame() |>
-    stats::setNames(c("T6", "T7", "T9", "T11")) |>
-    cbind(z = stats::rnorm(n))
+  # multivariate normal draws with base R: z %*% chol(sigma) plus the means
+  observed <- matrix(stats::rnorm(n * 4), n) %*% chol(sigma)
+  observed <- sweep(observed, 2, drop(loadings %*% c(19.7, 5.5)), "+")
+  colnames(observed) <- c("T6", "T7", "T9", "T11")
+  cbind(as.data.frame(observed), z = stats::rnorm(n))
 }
 
 test_that("vcov_semtree handles lavaan equality constraints (both storages)", {
-  skip_if_not_installed("mvtnorm")
   dat <- constrained_data()
   fit_default <- lavaan(constrained_lgcm, data = dat)
   fit_simple <- lavaan(constrained_lgcm, data = dat, ceq.simple = TRUE)
 
-  vcov_default <- semtree:::vcov_semtree.lavaan(fit_default)
-  vcov_simple <- semtree:::vcov_semtree.lavaan(fit_simple)
+  vcov_default <- vcov_semtree.lavaan(fit_default)
+  vcov_simple <- vcov_semtree.lavaan(fit_simple)
 
   expect_equal(dim(vcov_default), c(6, 6))
   expect_equal(dim(vcov_simple), c(6, 6))
@@ -56,7 +56,6 @@ test_that("vcov_semtree handles lavaan equality constraints (both storages)", {
 })
 
 test_that("score trees on a constrained lavaan model test the root", {
-  skip_if_not_installed("mvtnorm")
   skip_if_not_installed("coin")
   dat <- constrained_data()
   fit <- lavaan(constrained_lgcm, data = dat)
@@ -70,9 +69,9 @@ test_that("score trees on a constrained lavaan model test the root", {
     )
   )
   for (control in controls) {
-    utils::capture.output(
+    utils::capture.output({
       tree <- semtree(fit, data = dat, control = control)
-    )
+    })
     expect_false(is.null(tree$result))
     expect_true(is.numeric(tree$p))
     expect_length(tree$p, 1)

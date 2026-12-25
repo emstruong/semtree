@@ -43,25 +43,35 @@ sctest_permutation <- function(
     # dummy and multinomial: the asymptotic sibling supplies the min.bucket
     # gate, cutpoint, par.contrib, btn.matrix and best_partition; only the
     # omnibus LM statistic and its p-value are replaced
-    dummy = sctest_dummy(
-      cov_sort = cov_sort,
-      scus = scus,
-      min.bucket = control$min.bucket
-    ) |>
-      with_coin_lm_test(cov_sort, scus, teststat, nresample),
-    multinomial = sctest_multinomial(
-      covariate = covariate,
-      cov_name = cov_name,
-      min.bucket = control$min.bucket,
-      model = model,
-      vcov = vcov,
-      scores = scores,
-      parm = parm,
-      cur_col = cur_col,
-      cov_sort = cov_sort,
-      scus = scus
-    ) |>
-      with_coin_lm_test(cov_sort, scus, teststat, nresample)
+    dummy = with_coin_lm_test(
+      sctest_dummy(
+        cov_sort = cov_sort,
+        scus = scus,
+        min.bucket = control$min.bucket
+      ),
+      cov_sort,
+      scus,
+      teststat,
+      nresample
+    ),
+    multinomial = with_coin_lm_test(
+      sctest_multinomial(
+        covariate = covariate,
+        cov_name = cov_name,
+        min.bucket = control$min.bucket,
+        model = model,
+        vcov = vcov,
+        scores = scores,
+        parm = parm,
+        cur_col = cur_col,
+        cov_sort = cov_sort,
+        scus = scus
+      ),
+      cov_sort,
+      scus,
+      teststat,
+      nresample
+    )
   )
 }
 
@@ -83,9 +93,14 @@ sctest_continuous_permutation <- function(
   # same rounding as sctest_continuous(); cov_sort is sorted, so are the values
   cov_rounded <- round(cov_sort, digits = 14)
   cov_values <- unique(cov_rounded)
-  test <- cov_rounded |>
-    match(cov_values) |>
-    maxstat_permutation(scus, lower, upper, teststat, nresample)
+  test <- maxstat_permutation(
+    match(cov_rounded, cov_values),
+    scus,
+    lower,
+    upper,
+    teststat,
+    nresample
+  )
   if (is.na(test$index)) {
     return(no_split_result())
   }
@@ -104,9 +119,14 @@ sctest_ordinal_permutation <- function(
 ) {
   cov_sort <- droplevels(cov_sort)
   n <- scus$nobs
-  test <- cov_sort |>
-    as.integer() |>
-    maxstat_permutation(scus, min.bucket, n - min.bucket, teststat, nresample)
+  test <- maxstat_permutation(
+    as.integer(cov_sort),
+    scus,
+    min.bucket,
+    n - min.bucket,
+    teststat,
+    nresample
+  )
   if (is.na(test$index)) {
     return(no_split_result())
   }
@@ -143,30 +163,42 @@ maxstat_permutation <- function(
   }
   # n_left increases with the code, so the admissible cuts are contiguous
   first <- min(cuts)
-  merged_codes <- cov_codes |> pmax(first) |> pmin(max(cuts) + 1L)
-  merged_codes <- merged_codes - first + 1L
-  test <- libcoin::LinStatExpCov(
+  merged_codes <- pmin(pmax(cov_codes, first), max(cuts) + 1L) - first + 1L
+  # the permuted score rows are the increments of the cumulative score process
+  process <- as.matrix(scus$process)
+  linstat <- libcoin::LinStatExpCov(
     X = merged_codes,
-    Y = permuted_scores(scus),
+    Y = diff(process),
     nresample = nresample
-  ) |>
-    libcoin::doTest(teststat = teststat, ordered = TRUE, minbucket = 0)
+  )
+  test <- libcoin::doTest(
+    linstat,
+    teststat = teststat,
+    ordered = TRUE,
+    minbucket = 0
+  )
   # libcoin returns index NA if no cut point is admissible (e.g. scores
   # without variance); the callers return no_split_result() in that case.
   # libcoin's Monte Carlo p-value counts resampled statistics strictly
   # larger than the observed one (coin counts ties as well), so it is too
   # small when the scores take few distinct values (e.g. binary or Likert
-  # indicators); used as returned (see semtree_control(score.test))
+  # indicators); used as returned (see semtree_control(score.test)).
+  # A Monte Carlo p-value b/B of 0 becomes 1 / (B + 1), so that it is never
+  # 0; any p > 0 is at least 1 / B, so max() changes only p = 0.
+  # TODO: drop the max() once coin/libcoin return (b + 1) / (B + 1).
   index <- test$index + first - 1L
+  # asymptotic per-parameter contributions at the selected cut (same formula
+  # as sctest_continuous())
+  par.contrib <- NA
+  if (!is.na(index)) {
+    share <- n_left[index] / scus$nobs
+    par.contrib <- process[n_left[index] + 1, ]^2 / (share * (1 - share))
+  }
   list(
     statistic = test$TestStatistic,
-    p.value = monte_carlo_p_value(test$p.value, nresample),
+    p.value = max(test$p.value, 1 / (nresample + 1)),
     index = index,
-    par.contrib = if (is.na(index)) {
-      NA
-    } else {
-      contributions_at(scus, n_left[index])
-    },
+    par.contrib = par.contrib,
     btn.matrix = NA
   )
 }
@@ -185,7 +217,7 @@ with_coin_lm_test <- function(
   }
   # score columns without variance carry no information (and coin's
   # p-value errors on them); libcoin handles them by itself
-  scores <- permuted_scores(scus)
+  scores <- diff(as.matrix(scus$process))
   has_variance <- apply(scores, 2, stats::var) > 0
   if (!any(has_variance)) {
     return(no_split_result())
@@ -197,46 +229,13 @@ with_coin_lm_test <- function(
     teststat = teststat,
     distribution = coin::approximate(nresample = nresample)
   )
-  test.results$statistic <- coin::statistic(test) |> as.numeric()
-  test.results$p.value <- coin::pvalue(test) |>
-    as.numeric() |>
-    monte_carlo_p_value(nresample)
+  test.results$statistic <- as.numeric(coin::statistic(test))
+  # p = 0 becomes 1 / (B + 1), as in maxstat_permutation()
+  test.results$p.value <- max(
+    as.numeric(coin::pvalue(test)),
+    1 / (nresample + 1)
+  )
   test.results
-}
-
-# the Monte Carlo p-value b/B as coin/libcoin return it, except that p = 0
-# (b = 0) becomes 1 / (B + 1), i.e. (b + 1) / (B + 1) at b = 0, so that a
-# permutation p-value is never 0.
-# TODO: remove the p == 0 override once Hothorn's coin/libcoin return
-# (b + 1) / (B + 1) themselves (or never return 0).
-# Known inconsistency at the extreme: b = 0 gives 1 / (B + 1), b = 1 gives
-# the verbatim 1 / B, so the first step of the p-value grid is
-# 1 / (B (B + 1)) instead of 1 / B. 1 / (B + 1) is smaller than 1 / B, so p
-# stays increasing in b and ScoreSplit() prefers the covariate with b = 0.
-# This only matters when two very strong covariates are both near the
-# minimum p.
-monte_carlo_p_value <- function(p, nresample) {
-  if (p == 0) {
-    return(1 / (nresample + 1))
-  }
-  p
-}
-
-# decorrelated (and focus-selected) score rows, i.e. the increments of the
-# cumulative score process the asymptotic tests use
-permuted_scores <- function(scus) {
-  as.matrix(scus$process) |> diff()
-}
-
-# asymptotic per-parameter contributions at a split with n_left cases on
-# the left (same formula as sctest_continuous())
-contributions_at <- function(scus, n_left) {
-  share <- n_left / scus$nobs
-  as.matrix(scus$process)[n_left + 1, ]^2 / (share * (1 - share))
-}
-
-no_split_result <- function() {
-  list(statistic = NA, p.value = 1, cutpoint = NA, par.contrib = NA)
 }
 
 # covariates tied at the best permutation p-value p_best, with their
@@ -281,12 +280,10 @@ warn_permutation_ties <- function(ties, alpha) {
 }
 
 # statistic for one covariate from semtree_control(permutation.teststat):
-# a listed name wins, then the unnamed element, then "quadratic"
+# a listed name wins, then the unnamed element, then "quadratic"; the names
+# are set (to "" for unnamed elements) by checked_permutation_teststat()
 permutation_teststat_for <- function(cov_name, teststat) {
   nm <- names(teststat)
-  if (is.null(nm)) {
-    nm <- rep("", length(teststat))
-  }
   if (cov_name %in% nm) {
     return(teststat[[match(cov_name, nm)]])
   }
@@ -296,7 +293,9 @@ permutation_teststat_for <- function(cov_name, teststat) {
   "quadratic"
 }
 
-# called by semtree() before growing a permutation score tree
+# called by semtree() before growing a permutation score tree; returns
+# permutation.teststat validated again (the control object may have been
+# modified after semtree_control()), with names "" for unnamed elements
 check_permutation_control <- function(control, covariate_names) {
   has_coin <- requireNamespace("coin", quietly = TRUE) &&
     requireNamespace("libcoin", quietly = TRUE)
@@ -306,7 +305,8 @@ check_permutation_control <- function(control, covariate_names) {
       "Please install them."
     )
   }
-  listed <- names(control$permutation.teststat)
+  teststat <- checked_permutation_teststat(control$permutation.teststat)
+  listed <- names(teststat)
   unknown <- setdiff(listed[listed != ""], covariate_names)
   if (length(unknown) > 0) {
     ui_stop(
@@ -314,5 +314,5 @@ check_permutation_control <- function(control, covariate_names) {
       paste(unknown, collapse = ", ")
     )
   }
-  invisible(TRUE)
+  teststat
 }
