@@ -261,7 +261,7 @@ function drops rows 79..85, reports 13.87 and computes p = .29 from
 
 ### The same effect in a full tree
 
-The simulation branch (`claude/coin-permutation-scores`,
+The simulation branch (`claude/permutation-score-tests`,
 `simulation/check-x5-ties.R`) shows the effect in a full tree. Its setup
 follows Hothorn, Hornik and Zeileis (2006, Table 1), with a linear growth
 curve model fitted in lavaan:
