@@ -32,6 +32,17 @@
 #' tests. If NA, the value of alpha is used.
 #' @param exclude.heywood Default: TRUE. Reports whether there is an
 #' identification problem in the covariance structure of an SEM tested.
+#' A Heywood case is a negative variance estimate. If TRUE, a node whose own
+#' model contains a Heywood case is kept as a leaf and not split further, for
+#' all split methods. With \code{method = "naive"}, \code{"fair"} or
+#' \code{"fair3"}, candidate splits with a Heywood case in a child model are
+#' also discarded; \code{method = "score"} does not fit child models during
+#' the split search, so it can create such a child, which then becomes a leaf.
+#' Leaves ended by \code{min.N} or \code{max.depth} are not checked. Treat
+#' estimates and standard errors of an inadmissible leaf with caution; if the
+#' negative estimates are small and within sampling error, consider
+#' \code{exclude.heywood = FALSE}. For lavaan models, only negative variance
+#' estimates count as Heywood cases.
 #' @param progress.bar Boolean. Default: TRUE. Option to enable or disable the progress
 #' bar for tree growth.
 #' @param verbose Boolean. Default: FALSE. Option to turn on or off \emph{all} model
@@ -43,9 +54,10 @@
 #' procedures).
 #' @param custom.stopping.rule Default: NA. Otherwise, this can be a boolean
 #' function with a custom stopping rule for tree growing.
-#' @param exclude.code Default: NA. NPSOL error code for exclusion from model
-#' fit evaluations when finding best split. Default: Models with errors during
-#' fitting are retained.
+#' @param exclude.code Default: NA. OpenMx status codes for exclusion from model
+#' fit evaluations when finding best split. A node whose own OpenMx model has
+#' one of these status codes is kept as a leaf and not split further. Default:
+#' Models with errors during fitting are retained.
 #' @param mtry Default: NA. Number of sample columns to use in SEMforest
 #' analysis.
 #' @param report.level Integer. Default: 0. Values up to 99 increase console reporting
@@ -78,7 +90,16 @@
 #' general. `"mvn"` computes likelihood from the multivariate normal density
 #' using model-implied means and covariance matrices.
 #' multivariate normal density and the model-implied mean and covariance matrix.
-#' @param check.convergence Boolean. Should convergence be checked when growing a tree. Default: TRUE
+#' @param check.convergence Boolean. Should convergence be checked when growing a tree. Default: TRUE.
+#' If TRUE, a node whose own model did not converge is kept as a leaf and not
+#' split further, for all split methods; its parameter estimates and standard
+#' errors should not be interpreted. With \code{method = "naive"},
+#' \code{"fair"} or \code{"fair3"}, non-converged child models are also
+#' discarded when searching for a split. Leaves ended by \code{min.N} or
+#' \code{max.depth} are not checked. Setting \code{check.convergence = FALSE}
+#' and \code{exclude.heywood = FALSE} lets such nodes be split again, but with
+#' these methods it also stops the screening of child models. Not applied to
+#' the node model with ctsem.
 #' @param chunk.random.samples Integer. Experimental feature. Not for productive use. Controlling split-point subsampling for
 #' `method = "naive"`. `0` (default) evaluates all eligible split points.
 #' Values `> 0` evaluate random chunks of split points, which can speed up tree

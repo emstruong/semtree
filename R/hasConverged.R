@@ -8,7 +8,6 @@ hasConverged <- function(model)
     if (is.null(model$output) ||
       is.null(model$output$status) ||
       is.null(model$output$status$code)) {
-      browser()
         warning("Could not check convergence!")
         return(NA)
       }

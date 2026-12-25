@@ -297,6 +297,16 @@ growTree <- function(model = NULL, mydata = NULL,
       return(node)
     }
   }
+  # 3. node model did not converge or is inadmissible (see checkModel())
+  if (control$sem.prog != "ctsem" && !checkModel(node$model, control)) {
+    ui_warn(sprintf(
+      "Node %s (N = %s): model did not converge or is inadmissible; not split.",
+      node$node_id,
+      node$N
+    ))
+    node$term.reason <- "Node model did not converge or is inadmissible"
+    return(node)
+  }
 
   # determine best split based in chosen method (ml or score) and (naive, cv, fair)
   result <- NULL

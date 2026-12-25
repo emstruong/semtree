@@ -56,7 +56,18 @@ node.}
 tests. If NA, the value of alpha is used.}
 
 \item{exclude.heywood}{Default: TRUE. Reports whether there is an
-identification problem in the covariance structure of an SEM tested.}
+identification problem in the covariance structure of an SEM tested.
+A Heywood case is a negative variance estimate. If TRUE, a node whose own
+model contains a Heywood case is kept as a leaf and not split further, for
+all split methods. With \code{method = "naive"}, \code{"fair"} or
+\code{"fair3"}, candidate splits with a Heywood case in a child model are
+also discarded; \code{method = "score"} does not fit child models during
+the split search, so it can create such a child, which then becomes a leaf.
+Leaves ended by \code{min.N} or \code{max.depth} are not checked. Treat
+estimates and standard errors of an inadmissible leaf with caution; if the
+negative estimates are small and within sampling error, consider
+\code{exclude.heywood = FALSE}. For lavaan models, only negative variance
+estimates count as Heywood cases.}
 
 \item{progress.bar}{Boolean. Default: TRUE. Option to enable or disable the progress
 bar for tree growth.}
@@ -85,9 +96,10 @@ analysis.}
 detail during tree growth and can help diagnose fitting or split-selection
 issues. This is rather appropriate for debugging than for end users.}
 
-\item{exclude.code}{Default: NA. NPSOL error code for exclusion from model
-fit evaluations when finding best split. Default: Models with errors during
-fitting are retained.}
+\item{exclude.code}{Default: NA. OpenMx status codes for exclusion from model
+fit evaluations when finding best split. A node whose own OpenMx model has
+one of these status codes is kept as a leaf and not split further. Default:
+Models with errors during fitting are retained.}
 
 \item{linear}{Boolean. If TRUE (default), the structural equation model is assumed to
 not contain any nonlinear parameter constraints and scores are computed
@@ -123,7 +135,16 @@ general. `"mvn"` computes likelihood from the multivariate normal density
 using model-implied means and covariance matrices.
 multivariate normal density and the model-implied mean and covariance matrix.}
 
-\item{check.convergence}{Boolean. Should convergence be checked when growing a tree. Default: TRUE}
+\item{check.convergence}{Boolean. Should convergence be checked when growing a tree. Default: TRUE.
+If TRUE, a node whose own model did not converge is kept as a leaf and not
+split further, for all split methods; its parameter estimates and standard
+errors should not be interpreted. With \code{method = "naive"},
+\code{"fair"} or \code{"fair3"}, non-converged child models are also
+discarded when searching for a split. Leaves ended by \code{min.N} or
+\code{max.depth} are not checked. Setting \code{check.convergence = FALSE}
+and \code{exclude.heywood = FALSE} lets such nodes be split again, but with
+these methods it also stops the screening of child models. Not applied to
+the node model with ctsem.}
 
 \item{chunk.random.samples}{Integer. Experimental feature. Not for productive use. Controlling split-point subsampling for
 `method = "naive"`. `0` (default) evaluates all eligible split points.

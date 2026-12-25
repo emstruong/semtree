@@ -5,6 +5,32 @@
 - New native plot function that supports customizable tree plots with diagrams
 - New vignette for helper functions
 
+## Bug fixes
+
+- A node whose own model did not converge or is inadmissible is now kept in
+  the tree as a leaf but is no longer split, for all split methods (`"score"`,
+  `"naive"`, `"fair"`, `"fair3"`) and in forests. Previously, score-based
+  trees in particular split such nodes, because `"score"` does not fit child
+  models during the split search. The check uses `check.convergence`,
+  `exclude.heywood` and `exclude.code` from `semtree_control()`. A message
+  names each such node, and its `term.reason` records why it was not split.
+  This also applies to the root node, which then gives a single-node tree,
+  and forced splits are not applied below such a node. Leaves that are ended
+  by `min.N` or `max.depth` are not checked and keep their `term.reason`.
+- Setting `check.convergence = FALSE` and `exclude.heywood = FALSE` lets such
+  nodes be split again. For `"score"` this usually gives the previous trees;
+  for `"naive"`, `"fair"` and `"fair3"` it also stops the screening of child
+  models, which was on by default before, so trees can differ from earlier
+  versions.
+- In forests, `semforest_control()` sets `exclude.heywood = FALSE` only when
+  no `control` is given; a `semtree_control()` passed by the user is used as
+  is, so Heywood cases stop splitting there by default. A forest tree whose
+  root is not split counts as a tree without splits: it adds no variable
+  importance and puts all observations into one leaf for proximity.
+- For lavaan models, only negative variance estimates count as Heywood cases.
+- `exclude.code` in `semtree_control()` now takes effect for OpenMx models.
+- Removed a leftover `browser()` call from the internal convergence check.
+
 # semtree 0.10.0 (2026)
 
 ## Breaking changes and changed defaults
