@@ -438,7 +438,8 @@ semtree <- function(model, data = NULL, control = NULL, constraints = NULL,
     if (any(has_na) && control$use.all && control$sem.prog != "OpenMx") {
       ui_stop(
         "With missing values in predictors, use.all = TRUE is only ",
-        "available for OpenMx models. Predictors with missing values: ",
+        "available for OpenMx models; use num_surrogates > 0 instead. ",
+        "Predictors with missing values: ",
         na_names
       )
     }
@@ -448,7 +449,7 @@ semtree <- function(model, data = NULL, control = NULL, constraints = NULL,
         na_names,
         ". Each is tested on the cases observed on it. Cases missing on ",
         "the split variable are dropped from the child nodes unless ",
-        "use.all = TRUE (OpenMx models only)."
+        "num_surrogates > 0 or use.all = TRUE (OpenMx models only)."
       )
     }
   }

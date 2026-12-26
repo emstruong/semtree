@@ -132,7 +132,11 @@ multivariate normal density and the model-implied mean and covariance matrix.}
 Values `> 0` evaluate random chunks of split points, which can speed up tree
 growth on very large datasets at the cost of a less exhaustive search.}
 
-\item{num_surrogates}{Integer. Experimental feature. Not for productive use. Number of surrogates for surrogate splitting}
+\item{num_surrogates}{Integer. Experimental feature. Number of surrogate
+splits stored in each node. Cases missing on the split variable go to the
+child node given by the first surrogate observed on them, both when growing
+the tree and in \code{traverse()}; cases missing on all of them are not
+passed to a child node.}
 }
 \value{
 A control object containing a list of the above parameters.

@@ -51,6 +51,20 @@ return(results$get_payloads())
 
 }
 
+# TRUE (right child), FALSE (left child) or NA (no surrogate observed)
+# for each row, using the surrogate rules in order
+surrogate_direction <- function(rule_surrogates, rows) {
+  direction <- rep(NA, nrow(rows))
+  for (rule in rule_surrogates) {
+    undecided <- is.na(direction)
+    direction[undecided] <- do.call(
+      rule$relation,
+      list(rows[undecided, rule$name], rule$value)
+    )
+  }
+  direction
+}
+
 agreement <- function(candidate_pattern, pattern) {
   p0 = sum(pattern==0,na.rm = TRUE)
   majority_agreement <- max(p0, 1-p0)
