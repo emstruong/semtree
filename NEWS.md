@@ -4,6 +4,9 @@
 
 - New native plot function that supports customizable tree plots with diagrams
 - New vignette for helper functions
+- Score-based tests (`method = "score"`) accept missing values in the model
+  variables of lavaan models (listwise or FIML) and of OpenMx models without
+  definition variables (casewise FIML scores).
 
 ## Bug fixes
 
@@ -13,6 +16,8 @@
 - Naive and fair splits of lavaan models fitted with `missing = "ml"` now
   refit the baseline on the cases observed on a predictor with FIML instead
   of listwise deletion.
+- Score-based tests of lavaan models no longer stop silently at the root
+  when lavaan drops cases with missing values; scores are matched to cases.
 
 # semtree 0.10.0 (2026)
 
