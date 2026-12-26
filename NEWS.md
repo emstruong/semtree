@@ -5,6 +5,15 @@
 - New native plot function that supports customizable tree plots with diagrams
 - New vignette for helper functions
 
+## Bug fixes
+
+- `traverse()` (used for predictions) now tries the last surrogate split of a
+  node; with a single surrogate, cases missing on the split variable stayed
+  in the node.
+- Naive and fair splits of lavaan models fitted with `missing = "ml"` now
+  refit the baseline on the cases observed on a predictor with FIML instead
+  of listwise deletion.
+
 # semtree 0.10.0 (2026)
 
 ## Breaking changes and changed defaults
