@@ -84,6 +84,9 @@
 #' Values `> 0` evaluate random chunks of split points, which can speed up tree
 #' growth on very large datasets at the cost of a less exhaustive search.
 #' @param num_surrogates Integer. Experimental feature. Not for productive use. Number of surrogates for surrogate splitting
+#' @param lavaan.fast Logical. lavaan only. If TRUE, node models are fitted
+#' without test statistic and baseline model: faster, but
+#' \code{lavaan::fitMeasures()} is unavailable on them.
 #' @return A control object containing a list of the above parameters.
 #' @author Andreas M. Brandmaier, John J. Prindle, Manuel Arnold
 #' @seealso \code{\link{semtree}}
@@ -135,7 +138,8 @@ semtree_control <-
            loglik = c("default", "model", "mvn"),
            check.convergence = TRUE,
            chunk.random.samples = 0,
-           num_surrogates = 0)
+           num_surrogates = 0,
+           lavaan.fast = FALSE)
   {
     options <- list()
     # verbose output during generation of SEMTree
@@ -203,6 +207,13 @@ semtree_control <-
     options$chunk.random.samples =  chunk.random.samples
     # number of surrogates
     options$num_surrogates = num_surrogates
+    # skip lavaan test statistic and baseline model for node models
+    stopifnot(
+      is.logical(lavaan.fast),
+      length(lavaan.fast) == 1L,
+      !is.na(lavaan.fast)
+    )
+    options$lavaan.fast <- lavaan.fast
     
     class(options) <- "semtree.control"
     

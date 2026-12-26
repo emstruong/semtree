@@ -168,7 +168,11 @@ fitSubmodels <- function(model,
         }
         return(NA)
       }
-      run1 <- safeRunAndEvaluate(model1, return.model = T)
+      run1 <- safeRunAndEvaluate(
+        model1,
+        return.model = TRUE,
+        lavaan.options = lavaan_fit_options(!return.models)
+      )
       ##################################################
       if (is.na(run1)[1]) {
         return(NA)
@@ -194,7 +198,11 @@ fitSubmodels <- function(model,
         }
         return(NA)
       }
-      run2 <- safeRunAndEvaluate(model2, return.model = TRUE)
+      run2 <- safeRunAndEvaluate(
+        model2,
+        return.model = TRUE,
+        lavaan.options = lavaan_fit_options(!return.models)
+      )
       if (is.na(run2)[1]) {
         return(NA)
       }

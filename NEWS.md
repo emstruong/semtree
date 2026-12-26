@@ -4,6 +4,9 @@
 
 - New native plot function that supports customizable tree plots with diagrams
 - New vignette for helper functions
+- Internal lavaan refits skip the test statistic and baseline model; new
+  `semtree_control(lavaan.fast = TRUE)` does the same for node models
+  (faster, but no `fitMeasures()` on them).
 
 # semtree 0.10.0 (2026)
 
