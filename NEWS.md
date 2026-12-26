@@ -4,6 +4,8 @@
 
 - New native plot function that supports customizable tree plots with diagrams
 - New vignette for helper functions
+- New `semforest_control(future.scheduling = )` sets the number of futures per
+  parallel worker in `semforest()` and `varimp()` to balance the load.
 
 ## Bug fixes
 

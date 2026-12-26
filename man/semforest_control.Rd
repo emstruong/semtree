@@ -13,7 +13,8 @@ semforest_control(
   control = NA,
   mtry = 2,
   remove_dead_trees = TRUE,
-  logfile = FALSE
+  logfile = FALSE,
+  future.scheduling = 1
 )
 }
 \arguments{
@@ -28,6 +29,10 @@ semforest_control(
 \item{remove_dead_trees}{Remove trees from forest that had runtime errors}
 
 \item{logfile}{Boolean/Character. If FALSE, no log file is written. Otherwise a logfile is written to the path given in this argument.}
+
+\item{future.scheduling}{Average number of futures per parallel worker in
+\code{semforest()} and \code{varimp()}, passed to \code{future_mapply()}.
+Values above the default 1 can balance trees of unequal duration.}
 }
 \description{
 A SEM Forest control object to tune parameters of the forest learning

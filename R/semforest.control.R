@@ -11,6 +11,9 @@
 #' @param mtry Number of subsampled covariates at each node.
 #' @param remove_dead_trees Remove trees from forest that had runtime errors
 #' @param logfile Boolean/Character. If FALSE, no log file is written. Otherwise a logfile is written to the path given in this argument.
+#' @param future.scheduling Average number of futures per parallel worker in
+#'   \code{semforest()} and \code{varimp()}, passed to \code{future_mapply()}.
+#'   Values above the default 1 can balance trees of unequal duration.
 #' @author Andreas M. Brandmaier, John J. Prindle
 #' @references Brandmaier, A.M., Oertzen, T. v., McArdle, J.J., & Lindenberger,
 #' U. (2013). Structural equation model trees. \emph{Psychological Methods},
@@ -23,7 +26,8 @@ semforest_control <-
            control = NA,
            mtry = 2,
            remove_dead_trees = TRUE,
-           logfile = FALSE)
+           logfile = FALSE,
+           future.scheduling = 1)
   {
     
     options <- list()
@@ -46,6 +50,7 @@ semforest_control <-
       options$semtree.control <- control
     }
     options$remove_dead_trees <- remove_dead_trees
+    options$future.scheduling <- future.scheduling
     class(options) <- "semforest.control"
     return(options)
   }
