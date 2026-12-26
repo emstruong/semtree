@@ -53,7 +53,9 @@
 #' issues. This is rather appropriate for debugging than for end users.
 #' @param use.all Boolean. Treatment of missing variables. By default, missing values
 #' stay in a decision node. If TRUE, cases are distributed according to a
-#' maximum likelihood principle to the child nodes.
+#' maximum likelihood principle to the child nodes. With score tests
+#' (\code{method = "score"}) and missing values in predictors, only available
+#' for OpenMx models.
 #' @param linear Boolean. If TRUE (default), the structural equation model is assumed to
 #' not contain any nonlinear parameter constraints and scores are computed
 #' analytically, resulting in a shorter runtime. Only relevant for models fitted

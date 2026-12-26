@@ -7,6 +7,9 @@
 - Score-based tests (`method = "score"`) accept missing values in the model
   variables of lavaan models (listwise or FIML) and of OpenMx models without
   definition variables (casewise FIML scores).
+- Score-based tests accept predictors with missing values (not for ctsem).
+  Each is tested on its observed cases with re-centred scores and their
+  empirical covariance (OPG), or skipped if fewer than `min.N` are observed.
 
 ## Bug fixes
 

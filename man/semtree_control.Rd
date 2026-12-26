@@ -69,7 +69,9 @@ type correction. p-values are adjusted for the number of variables tested.}
 
 \item{use.all}{Boolean. Treatment of missing variables. By default, missing values
 stay in a decision node. If TRUE, cases are distributed according to a
-maximum likelihood principle to the child nodes.}
+maximum likelihood principle to the child nodes. With score tests
+(\code{method = "score"}) and missing values in predictors, only available
+for OpenMx models.}
 
 \item{seed}{Default: `NA`. Set a random-number seed to make randomized parts
 of tree analysis reproducible (for example, in fair splitting or subsampling

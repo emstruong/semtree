@@ -415,7 +415,7 @@ semtree <- function(model, data = NULL, control = NULL, constraints = NULL,
     }
   }
 
-  # check for no missing data in covariates if score statistics are used
+  # missing data and score tests
   if (control$method == "score") {
     # casewise FIML scores are not available for these models
     no_fiml_scores <- control$sem.prog == "ctsem" ||
@@ -426,12 +426,30 @@ semtree <- function(model, data = NULL, control = NULL, constraints = NULL,
         "definition variables require model variables without missing values."
       )
     }
-    for (cid in covariate.ids) {
-      column <- data[, cid]
-      if (sum(is.na(column)) > 0) {
-        ui_stop("Variable ", names(data)[cid], " has missing values. Computation of score statistic not possible.")
-        return(NULL)
-      }
+    has_na <- vapply(data[, covariate.ids, drop = FALSE], anyNA, logical(1))
+    na_names <- paste(names(data)[covariate.ids][has_na], collapse = ", ")
+    if (any(has_na) && control$sem.prog == "ctsem") {
+      ui_stop(
+        "Score tests for ctsem models require predictors without missing ",
+        "values. Predictors with missing values: ",
+        na_names
+      )
+    }
+    if (any(has_na) && control$use.all && control$sem.prog != "OpenMx") {
+      ui_stop(
+        "With missing values in predictors, use.all = TRUE is only ",
+        "available for OpenMx models. Predictors with missing values: ",
+        na_names
+      )
+    }
+    if (any(has_na)) {
+      ui_warn(
+        "Predictors with missing values: ",
+        na_names,
+        ". Each is tested on the cases observed on it. Cases missing on ",
+        "the split variable are dropped from the child nodes unless ",
+        "use.all = TRUE (OpenMx models only)."
+      )
     }
   }
 
