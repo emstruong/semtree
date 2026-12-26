@@ -210,18 +210,6 @@ semtree <- function(model, data = NULL, control = NULL, constraints = NULL,
     ui_stop("This method ceased to exist. Please see modern score-based tests.")
   }
 
-  # check whether data is complete for score-tests
-  # this probably should be a more fine-grained check some day
-  # that tests only model variables and selected predictors
-  if (control$method == "score" & (inherits(model, "MxModel") |
-                                   inherits(model, "MxRAMModel"))) {
-    check_complete <- all(stats::complete.cases(data))
-    if (!check_complete) {
-      ui_stop("If score tests are used to investigate OpenMx models, data must
-      not contain N/A in either the predictors or model variables.")
-    }
-  }
-  
   # check whether maxLR was used with score-based tests
  # if (isTRUE(control$use.maxlr) && control$method == "score") {
 #    stop("Score-based tests and usage of maxLR is incompatible.")
@@ -429,6 +417,15 @@ semtree <- function(model, data = NULL, control = NULL, constraints = NULL,
 
   # check for no missing data in covariates if score statistics are used
   if (control$method == "score") {
+    # casewise FIML scores are not available for these models
+    no_fiml_scores <- control$sem.prog == "ctsem" ||
+      (control$sem.prog == "OpenMx" && OpenMx::imxHasDefinitionVariable(model))
+    if (no_fiml_scores && anyNA(data[, model.ids, drop = FALSE])) {
+      ui_stop(
+        "Score tests for ctsem models and for OpenMx models with ",
+        "definition variables require model variables without missing values."
+      )
+    }
     for (cid in covariate.ids) {
       column <- data[, cid]
       if (sum(is.na(column)) > 0) {

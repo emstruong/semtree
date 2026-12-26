@@ -30,9 +30,28 @@ ScoreSplit <- function(model = NULL, mydata = NULL, control = NULL,
   # Compute scores
   Scores <- switch(control$sem.prog,
                    "OpenMx" = mxScores(model, control = control),
-                   "lavaan" = lavScores(model),
+                   "lavaan" = lavScores(model, remove.empty.cases = FALSE),
                    "ctsem" = ctsemScores(model))
   
+  # one row of scores per row of mydata; cases the model did not use
+  # (listwise deleted, or empty on all model variables) get NA scores
+  # and are left out of the tests
+  if (control$sem.prog == "lavaan") {
+    Scores[unlist(lavaan::lavInspect(model, "empty.idx")), ] <- NA
+  }
+  if (NROW(Scores) != nrow(mydata)) {
+    ui_stop(
+      "The score matrix has ",
+      NROW(Scores),
+      " rows but the data have ",
+      nrow(mydata),
+      " rows. Scores cannot be matched to cases."
+    )
+  }
+  model_rows <- stats::complete.cases(Scores)
+  Scores <- Scores[model_rows, , drop = FALSE]
+  mydata <- mydata[model_rows, , drop = FALSE]
+
   # label scores from lavaan models
   # removes duplicate parameter names
   if (control$sem.prog == "lavaan") {
@@ -41,7 +60,7 @@ ScoreSplit <- function(model = NULL, mydata = NULL, control = NULL,
   }
   
   # Number of cases in the node
-  n_obs <- nobs(model)
+  n_obs <- nrow(Scores)
   
   # get covariance matrix of the model parameters
   # non-ML lavaan fits (e.g. WLS): decorrelate with the empirical
