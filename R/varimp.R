@@ -83,7 +83,8 @@ varimp <- function(forest,
     ),
     SIMPLIFY = FALSE,
     USE.NAMES = TRUE,
-    future.seed = TRUE
+    future.seed = TRUE,
+    future.scheduling = forest_scheduling(forest$control)
   )
 
   elapsed <- proc.time() - start.time

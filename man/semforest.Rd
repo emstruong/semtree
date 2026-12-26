@@ -35,6 +35,13 @@ A semforest object.
 Grows a SEM Forest from a template model and a dataset. This may take some
 time.
 }
+\details{
+Trees are grown in parallel with the current \code{future::plan()}.
+Each tree gets its own random number stream, so calling \code{set.seed()}
+before \code{semforest()} makes the forest reproducible; the result does not
+depend on the plan, the number of workers, or \code{future.scheduling} in
+\code{\link{semforest_control}}.
+}
 \references{
 Brandmaier, A.M., Prindle, J. J., McArdle, J. J., &
 Lindenberger, U. (2016). Theory-guided exploration with structural equation
