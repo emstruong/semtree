@@ -88,7 +88,7 @@ semforest <- function(model,
   # if there is no forest control object, create default, otherwise check
   # whether it is valid
   if (is.null(control)) {
-    control <- semforest.control()
+    control <- semforest_control()
     ui_message("Default SEM forest settings established since no semforest.controls provided.")
   } else {
     if (checkControl(control) != TRUE) {
@@ -167,7 +167,7 @@ semforest <- function(model,
   # seeds
   if (is.null(seeds)) {
     seeds <- rep(NA, semforest.control$num.trees)
-  } else if (length(seeds) == 1 && seeds == TRUE) {
+  } else if (isTRUE(seeds)) {
     seeds <-
       runif(n = semforest.control$num.trees, max = .Machine$integer.max)
   }  else {
