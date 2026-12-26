@@ -21,6 +21,8 @@ ScoreSplit <- function(model = NULL, mydata = NULL, control = NULL,
   contrib.max <- NA
   btn.matrix <- NULL
   par.contrib <- NA
+  permutation <- identical(control$score.test, "permutation")
+  permutation_results <- NULL
   
   # Used for verbose = TRUE and not used outside this function
   # Question: what do these variables refer to?
@@ -106,8 +108,31 @@ ScoreSplit <- function(model = NULL, mydata = NULL, control = NULL,
         }
       }
       
+      if (permutation) {
+        teststat <- permutation_teststat_for(
+          cur.name,
+          control$permutation.teststat
+        )
+        cur.test <- paste0(cur.test, " (permutation, ", teststat, ")")
+      }
+
       # peform score test
-      test.results <- switch(level,
+      test.results <- if (permutation) {
+        sctest_permutation(
+          level = level,
+          teststat = teststat,
+          cov_sort = covariate_sorted,
+          scus = scus,
+          control = control,
+          covariate = covariate,
+          cov_name = cur.name,
+          model = model,
+          vcov = vcov.,
+          scores = Scores,
+          parm = constraints$focus.parameters,
+          cur_col = cur_col
+        )
+      } else switch(level,
                              "metric" = sctest_continuous(
                                cov_sort = covariate_sorted,
                                scus = scus,
@@ -180,9 +205,27 @@ ScoreSplit <- function(model = NULL, mydata = NULL, control = NULL,
       cur.par.contrib <- test.results$par.contrib
       btn <- test.results$btn.matrix
       
-      # 18.08.2022: compare LL_ratio if p-values are zero
-      # 25.11.2025: added isTRUE to catch NA in both 
-      if (isTRUE(pval < p.max | (pval == 0 & LL.ratio > LL.ratio.max))) {
+      if (permutation) {
+        # permutation p-values are never 0: break ties by the larger
+        # statistic, as in partykit::ctree()
+        permutation_results <- rbind(
+          permutation_results,
+          data.frame(
+            covariate = cur.name,
+            p.value = pval,
+            statistic = ts,
+            stringsAsFactors = FALSE
+          )
+        )
+        is_best <- isTRUE(
+          pval < p.max | (!is.na(name.max) & pval == p.max & ts > LL.max)
+        )
+      } else {
+        # 18.08.2022: compare LL_ratio if p-values are zero
+        # 25.11.2025: added isTRUE to catch NA in both 
+        is_best <- isTRUE(pval < p.max | (pval == 0 & LL.ratio > LL.ratio.max))
+      }
+      if (is_best) {
         LL.max <- ts
         split.max <- splt
         col.max <- cur_col
@@ -220,8 +263,17 @@ ScoreSplit <- function(model = NULL, mydata = NULL, control = NULL,
   
   n.comp <- length(cmp.column.ids)
   
-  return(list(LL.max = LL.max, split.max = split.max, name.max = name.max,
+  result <- list(LL.max = LL.max, split.max = split.max, name.max = name.max,
               col.max = col.max, type.max = type.max, n.comp = n.comp,
               btn.matrix = btn.matrix, invariance.filter = NULL, p.max = p.max,
-              LL.ratio.max = LL.ratio.max, par.contrib = par.contrib))
+              LL.ratio.max = LL.ratio.max, par.contrib = par.contrib)
+  # NULL without ties, so asymptotic results are unchanged
+  result$score.ties <- permutation_ties(
+    permutation_results,
+    p.max,
+    name.max,
+    split.max,
+    control$alpha
+  )
+  return(result)
 }
