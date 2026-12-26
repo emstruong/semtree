@@ -100,3 +100,103 @@ test_that("OpenMx models with definition variables and missing model variables a
     "definition variables"
   )
 })
+
+missing_covariate <- complete
+missing_covariate$z[1:50] <- NA
+
+test_that("covariate with missing values: tested on observed cases", {
+  fit <- lavaan(lav_model, data = missing_covariate)
+  expect_output(
+    {
+      tree <- semtree(
+        fit,
+        data = missing_covariate,
+        predictors = "z",
+        control = ctrl
+      )
+    },
+    "Predictors with missing values: z"
+  )
+  expect_equal(tree$rule$name, "z")
+  # cases missing on the split variable are dropped by default
+  expect_equal(tree$left_child$N + tree$right_child$N, n - 50)
+})
+
+test_that("use.all is refused for lavaan models only with missing predictors", {
+  fit <- lavaan(lav_model, data = missing_covariate)
+  use_all <- semtree_control(method = "score", max.depth = 1, use.all = TRUE)
+  expect_error(semtree(fit, data = missing_covariate, control = use_all))
+  fit <- lavaan(lav_model, data = complete)
+  tree <- semtree(fit, data = complete, control = use_all)
+  expect_equal(tree$rule$name, "z")
+})
+
+test_that("covariate missing only on listwise-deleted cases equals the complete-case analysis", {
+  set.seed(1)
+  n <- 400
+  z <- rnorm(n)
+  y <- rnorm(n, 0.8 * (z > 0))
+  x2 <- rnorm(n)
+  y[1:30] <- NA
+  z[1:10] <- NA
+  d <- data.frame(y = y, x2 = x2, z = z)
+  tree <- semtree(lavaan(lav_model, data = d), data = d, control = ctrl)
+  cc <- d[stats::complete.cases(d), ]
+  tree_cc <- semtree(lavaan(lav_model, data = cc), data = cc, control = ctrl)
+  expect_equal(tree$caption, tree_cc$caption)
+  expect_equal(tree$p, tree_cc$p)
+  expect_equal(tree$lr, tree_cc$lr)
+})
+
+test_that("a covariate with missing values is tested on re-centred node scores with OPG", {
+  set.seed(3)
+  n <- 400
+  z <- rnorm(n)
+  y <- rnorm(n, 0.4 * (z > 0))
+  x2 <- rnorm(n)
+  y[sample(n, 40)] <- NA
+  z[1:100] <- NA
+  d <- data.frame(y = y, x2 = x2, z = z)
+  fit <- lavaan(lav_model, data = d, missing = "ml")
+  opg_ctrl <- semtree_control(
+    method = "score",
+    max.depth = 1,
+    min.N = 20,
+    min.bucket = 10,
+    strucchange.to = 0.85
+  )
+  tree <- semtree(fit, data = d, predictors = "z", control = opg_ctrl)
+  observed <- !is.na(d$z)
+  scores <- lavScores(fit, remove.empty.cases = FALSE)[observed, ]
+  scores <- sweep(scores, 2, colMeans(scores))
+  index <- order(d$z[observed])
+  scus <- gefp_semtree(
+    x = fit,
+    order.by = d$z[observed][index],
+    vcov = NULL,
+    scores = scores[index, ],
+    decorrelate = TRUE,
+    sandwich = FALSE
+  )
+  expected <- sctest_continuous(
+    cov_sort = d$z[observed][index],
+    scus = scus,
+    from = opg_ctrl$strucchange.from,
+    to = opg_ctrl$strucchange.to,
+    min.bucket = opg_ctrl$min.bucket
+  )
+  expect_equal(tree$p, expected$p.value)
+})
+
+test_that("a sparsely observed covariate is skipped, not the whole node", {
+  sparse <- missing_covariate
+  sparse$z[-(1:4)] <- NA
+  fit <- lavaan(lav_model, data = sparse)
+  expect_output(
+    {
+      tree <- semtree(fit, data = sparse, control = ctrl)
+    },
+    "Skipping the score test of z"
+  )
+  expect_equal(tree$rule$name, "w")
+})

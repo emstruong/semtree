@@ -82,8 +82,39 @@ ScoreSplit <- function(model = NULL, mydata = NULL, control = NULL,
   # main loop with calls to sctest_semtree() #
   # each iteration evaluates a covariate     #
   ############################################
+  node_data <- mydata
+  node_scores <- Scores
+  node_vcov <- vcov.
   for (cur_col in cmp.column.ids) {
     
+    # test each covariate on the cases observed on it (as partykit::ctree
+    # does). If this drops cases, re-center their scores so the score process
+    # is tied down again, and decorrelate with their empirical covariance
+    # (OPG), which, unlike the model-based information, stays valid when the
+    # cases observed on the covariate are a selected sample
+    observed <- !is.na(node_data[, cur_col])
+    drops_cases <- !all(observed)
+    mydata <- node_data
+    Scores <- node_scores
+    vcov. <- node_vcov
+    if (drops_cases) {
+      # too few cases for a full-rank OPG
+      if (sum(observed) < control$min.N) {
+        ui_warn(
+          "Skipping the score test of ",
+          colnames(node_data)[cur_col],
+          ": only ",
+          sum(observed),
+          " cases are observed on it."
+        )
+        next
+      }
+      mydata <- node_data[observed, , drop = FALSE]
+      Scores <- node_scores[observed, , drop = FALSE]
+      Scores <- sweep(Scores, 2, colMeans(Scores))
+      vcov. <- NULL
+    }
+
     covariate <- mydata[,cur_col]
     n_unique_cov_values <- length(unique(covariate))
     # check if covariate has more than one unique value
@@ -170,6 +201,11 @@ ScoreSplit <- function(model = NULL, mydata = NULL, control = NULL,
         LL.ratio <- test.results$statistic
       } else if (test.results$p.value == 0) {
         LL.baseline <- minus2logLik_from_fitted_models(model)
+        # baseline on the cases observed on the covariate, as in naiveSplit()
+        if (drops_cases) {
+          missing_model <- missingDataModel(model, node_data, cur_col)
+          LL.baseline <- safeRunAndEvaluate(missing_model)
+        }
         if (level == "multinomial") {
           subset1 <- mydata[!test.results$best_partition, -meta$covariate.ids,
                             drop = FALSE]
