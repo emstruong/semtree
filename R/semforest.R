@@ -12,6 +12,11 @@
 #' @param constraints An optional list of covariates. See semtree code example.
 #' @param \dots Optional parameters.
 #' @return A semforest object.
+#' @details Trees are grown in parallel with the current \code{future::plan()}.
+#' Each tree gets its own random number stream, so calling \code{set.seed()}
+#' before \code{semforest()} makes the forest reproducible; the result does not
+#' depend on the plan, the number of workers, or \code{future.scheduling} in
+#' \code{\link{semforest_control}}.
 #' @author Andreas M. Brandmaier, John J. Prindle
 #' @seealso \code{\link{semtree}}
 #' @references Brandmaier, A.M., Prindle, J. J., McArdle, J. J., &
@@ -202,7 +207,8 @@ semforest <- function(model,
       logfile=semforest.control$write.logfile
     ),
     SIMPLIFY = FALSE,
-    future.seed = TRUE
+    future.seed = TRUE,
+    future.scheduling = forest_scheduling(semforest.control)
   )
   
   # give trees names
@@ -242,4 +248,9 @@ semforest <- function(model,
   
   
   return(result)
+}
+
+# Control objects created before future.scheduling existed lack the field.
+forest_scheduling <- function(control) {
+  if (is.null(control$future.scheduling)) 1 else control$future.scheduling
 }
