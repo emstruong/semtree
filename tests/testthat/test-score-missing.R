@@ -200,3 +200,22 @@ test_that("a sparsely observed covariate is skipped, not the whole node", {
   )
   expect_equal(tree$rule$name, "w")
 })
+
+test_that("cases missing on the split variable are routed by surrogates", {
+  fit <- lavaan(lav_model, data = missing_covariate)
+  surrogate_ctrl <- semtree_control(
+    method = "score",
+    max.depth = 1,
+    num_surrogates = 1
+  )
+  tree <- semtree(
+    fit,
+    data = missing_covariate,
+    predictors = c("z", "w"),
+    control = surrogate_ctrl
+  )
+  expect_equal(tree$left_child$N + tree$right_child$N, n)
+  leaf <- traverse(tree, missing_covariate[1:50, ])
+  goes_right <- missing_covariate$w[1:50] > tree$rule_surrogates[[1]]$value
+  expect_equal(leaf == tree$right_child$node_id, goes_right)
+})

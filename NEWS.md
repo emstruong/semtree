@@ -1,5 +1,11 @@
 # semtree 0.11.0 (2026)
 
+## Breaking changes and changed defaults
+
+- With `num_surrogates > 0`, cases missing on the split variable are now also
+  routed to the child nodes by the surrogate splits when the tree is grown
+  (all methods), which can change child node sizes and later splits.
+
 ## New features
 
 - New native plot function that supports customizable tree plots with diagrams
