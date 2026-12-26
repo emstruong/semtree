@@ -438,6 +438,15 @@ semtree <- function(model, data = NULL, control = NULL, constraints = NULL,
     }
   }
 
+  # permutation score tests: coin installed, statistics for known covariates
+  if (
+    control$method == "score" && identical(control$score.test, "permutation")
+  ) {
+    control$permutation.teststat <- check_permutation_control(
+      control,
+      colnames(data)[covariate.ids]
+    )
+  }
 
 
   # correct method selection check
