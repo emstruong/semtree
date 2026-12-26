@@ -34,7 +34,10 @@ semtree_control(
   loglik = c("default", "model", "mvn"),
   check.convergence = TRUE,
   chunk.random.samples = 0,
-  num_surrogates = 0
+  num_surrogates = 0,
+  score.test = c("asymptotic", "permutation"),
+  permutation.teststat = "quadratic",
+  permutation.nresample = 9999
 )
 }
 \arguments{
@@ -131,6 +134,18 @@ Values `> 0` evaluate random chunks of split points, which can speed up tree
 growth on very large datasets at the cost of a less exhaustive search.}
 
 \item{num_surrogates}{Integer. Experimental feature. Not for productive use. Number of surrogates for surrogate splitting}
+
+\item{score.test}{Character. Distribution of the score tests of
+`method = "score"`: `"asymptotic"` (default) or `"permutation"` (Monte
+Carlo permutation tests; requires the packages coin and libcoin).}
+
+\item{permutation.teststat}{Character. Permutation test statistic,
+`"quadratic"` (default) or `"maximum"`. A named vector such as
+`c("maximum", age = "quadratic")` sets it per covariate; the unnamed element
+applies to all other covariates.}
+
+\item{permutation.nresample}{Integer. Number of Monte Carlo resamples B of
+the permutation score tests. Default: 9999.}
 }
 \value{
 A control object containing a list of the above parameters.
@@ -152,6 +167,13 @@ found in the second phase. Variations in the sample from subsetting are
 removed and bias in split selection further reduced. 4. 'score'
 implements modern score-based statistics.
 }
+\details{
+With `score.test = "permutation"`, a Monte Carlo p-value of 0 is
+reported as 1/(B + 1). Covariates tied at the best p-value are ranked by
+their test statistic, as in `partykit::ctree()`, and stored in
+`node$result$score.ties`, with a warning if the tied p-value is at most
+`alpha`. Call `set.seed()` first for reproducible trees.
+}
 \examples{
 
 
@@ -172,6 +194,8 @@ U. (2013). Structural equation model trees. \emph{Psychological Methods},
 18(1), 71--86.
 
 Arnold, M., Voelkle, M. C., & Brandmaier, A. M. (2021). Score-guided structural equation model trees. \emph{Frontiers in Psychology}, 11, Article 564403. https://doi.org/10.3389/fpsyg.2020.564403
+
+Hothorn, T., Hornik, K., & Zeileis, A. (2006). Unbiased recursive partitioning: A conditional inference framework. \emph{Journal of Computational and Graphical Statistics}, 15(3), 651--674. https://doi.org/10.1198/106186006X133933
 }
 \seealso{
 \code{\link{semtree}}
