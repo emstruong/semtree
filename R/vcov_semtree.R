@@ -7,8 +7,26 @@ vcov_semtree.default <- function(x, ...) {
 }
 
 vcov_semtree.lavaan <- function(x, ...) {
+  # matrix K maps the free parameters onto the unconstrained ones under
+  # equality constraints (labels shared by several parameters)
+  K <- NULL
   if (x@Model@eq.constraints) {
-    K <- eval(parse(text = "lavaan:::lav_constraints_R2K(x@Model)"))
+    # lavaan's internal function: lav_con_r2k() since lavaan 0.7,
+    # lav_constraints_R2K() before
+    r2k <- if (exists("lav_con_r2k", envir = asNamespace("lavaan"))) {
+      "lav_con_r2k"
+    } else {
+      "lav_constraints_R2K"
+    }
+    K <- utils::getFromNamespace(r2k, "lavaan")(x@Model)
+  } else if (
+    methods::.hasSlot(x@Model, "ceq.simple.only") &&
+      isTRUE(x@Model@ceq.simple.only)
+  ) {
+    # with ceq.simple = TRUE, lavaan stores K in the model
+    K <- x@Model@ceq.simple.K
+  }
+  if (!is.null(K)) {
     res <- solve(t(K) %*% lavaan::lavInspect(x, what = "information.expected") %*% K *
       nobs(x))
   } else {

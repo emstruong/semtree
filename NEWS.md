@@ -5,6 +5,12 @@
 - New native plot function that supports customizable tree plots with diagrams
 - New vignette for helper functions
 
+## Bug fixes
+
+- Score tests on lavaan models with equality constraints (shared labels) failed
+  under lavaan 0.7, so `semtree()` silently returned a root-only tree;
+  `vcov_semtree()` now supports lavaan 0.7 and `ceq.simple = TRUE`.
+
 # semtree 0.10.0 (2026)
 
 ## Breaking changes and changed defaults
