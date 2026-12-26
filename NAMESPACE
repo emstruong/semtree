@@ -114,10 +114,6 @@ importFrom(methods,
   hasArg,
   is
 )
-importFrom(parallel,
-  clusterMap,
-  parLapply
-)
 importFrom(sandwich,bread)
 importFrom(stats,
   as.dist,

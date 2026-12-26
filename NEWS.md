@@ -5,6 +5,18 @@
 - New native plot function that supports customizable tree plots with diagrams
 - New vignette for helper functions
 
+## Bug fixes
+
+- `semforest()` no longer warns that `semforest.control()` is deprecated
+  when called with or without a `control` argument.
+- `semforest(seeds = )` with a single numeric seed was treated as
+  `seeds = TRUE`, silently replacing the seed by random ones. Such calls
+  now need one seed per tree.
+- `semforest(seeds = forest$seeds)` works for a one-tree forest grown with
+  the default `seeds = NULL`, whose stored seed is `NA`.
+- Removed the unused `importFrom(parallel, ...)`; parallel was not listed in
+  `Imports`.
+
 # semtree 0.10.0 (2026)
 
 ## Breaking changes and changed defaults

@@ -7,7 +7,6 @@
 #' @importFrom strucchange catL2BB maxBB meanL2BB ordL2BB ordwmax root.matrix sctest supLM
 #' @importFrom sandwich bread
 #' @importFrom methods is
-#' @importFrom parallel parLapply clusterMap
 #' @importFrom utils flush.console getS3method sessionInfo str setTxtProgressBar data
 #' @importFrom stats as.dist cmdscale coef cor cov logLik median pchisq qnorm runif var dist rnorm
 #' @importFrom graphics barplot legend lines pairs par plot strwidth text hist
