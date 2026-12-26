@@ -5,6 +5,15 @@
 - New native plot function that supports customizable tree plots with diagrams
 - New vignette for helper functions
 
+## Bug fixes
+
+- **Behaviour change:** a node whose own model did not converge or has a
+  Heywood case is no longer split (all split methods, also in forests), so
+  trees can have fewer splits; its `term.reason` says why. Opt out with
+  `check.convergence = FALSE` and `exclude.heywood = FALSE`.
+- `exclude.code` in `semtree_control()` now takes effect for OpenMx models.
+- Removed a leftover `browser()` call from the internal convergence check.
+
 # semtree 0.10.0 (2026)
 
 ## Breaking changes and changed defaults

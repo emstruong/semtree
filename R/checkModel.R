@@ -22,9 +22,10 @@ checkModel <- function(model, control)
   } 
   
   
-  if (inherits(model,"OpenMx")) {
+  if (inherits(model, "MxModel") || inherits(model, "MxRAMModel")) {
     
-    if (model@output$status[[1]] %in% control$exclude.code) {
+    code <- model@output$status$code
+    if (!is.null(code) && !is.na(code) && code %in% control$exclude.code) {
       message("Model ignored because of excluded status code")
       return(FALSE);
     } 

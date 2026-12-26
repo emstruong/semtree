@@ -56,7 +56,10 @@ node.}
 tests. If NA, the value of alpha is used.}
 
 \item{exclude.heywood}{Default: TRUE. Reports whether there is an
-identification problem in the covariance structure of an SEM tested.}
+identification problem in the covariance structure of an SEM tested.
+If TRUE, a node whose own model contains a Heywood case (a negative
+variance estimate) is kept as a leaf and not split further, for all split
+methods.}
 
 \item{progress.bar}{Boolean. Default: TRUE. Option to enable or disable the progress
 bar for tree growth.}
@@ -87,7 +90,8 @@ issues. This is rather appropriate for debugging than for end users.}
 
 \item{exclude.code}{Default: NA. NPSOL error code for exclusion from model
 fit evaluations when finding best split. Default: Models with errors during
-fitting are retained.}
+fitting are retained.
+A node whose own OpenMx model has one of these codes is kept as a leaf.}
 
 \item{linear}{Boolean. If TRUE (default), the structural equation model is assumed to
 not contain any nonlinear parameter constraints and scores are computed
@@ -123,7 +127,9 @@ general. `"mvn"` computes likelihood from the multivariate normal density
 using model-implied means and covariance matrices.
 multivariate normal density and the model-implied mean and covariance matrix.}
 
-\item{check.convergence}{Boolean. Should convergence be checked when growing a tree. Default: TRUE}
+\item{check.convergence}{Boolean. Should convergence be checked when growing a tree. Default: TRUE.
+If TRUE, a node whose own model did not converge is kept as a leaf and not
+split further, for all split methods. Not applied to ctsem node models.}
 
 \item{chunk.random.samples}{Integer. Experimental feature. Not for productive use. Controlling split-point subsampling for
 `method = "naive"`. `0` (default) evaluates all eligible split points.
