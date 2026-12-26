@@ -21,10 +21,10 @@ traverse.rec <- function(row, tree)
       else {
         i <- 1
         while(is.na(value)) {
+          if (i > length(tree$rule_surrogates)) return(tree$node_id)
           rule = tree$rule_surrogates[[i]]
           value = row[[rule$name]]
           i <- i + 1
-          if (i > length(tree$rule_surrogates)) return(tree$node_id)
         }  
       }
       
