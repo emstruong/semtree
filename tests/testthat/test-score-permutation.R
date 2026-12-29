@@ -1,7 +1,6 @@
 # semtree_control(score.test = "permutation")
 
 skip_on_cran()
-skip_if_not_installed("coin")
 skip_if_not_installed("libcoin")
 
 library(semtree)
@@ -133,13 +132,16 @@ test_that("metric test maximizes over the admissible cut points only", {
   codes <- match(values, unique(values))
   n_left <- cumsum(tabulate(codes))
   for (range in list(c(60, 300), c(150, 160), c(0, lgcm_n))) {
-    test <- maxstat_permutation(
-      codes,
+    # lower = floor(from * n), upper = floor(to * n)
+    test <- sctest_permutation(
+      "metric",
+      "quadratic",
+      ties$cov_sort,
       ties$scus,
-      lower = range[1],
-      upper = range[2],
-      teststat = "quadratic",
-      nresample = 99L
+      control_list(
+        strucchange.from = (range[1] + 0.5) / lgcm_n,
+        strucchange.to = (range[2] + 0.5) / lgcm_n
+      )
     )
     admissible <- which(
       n_left >= range[1] & n_left <= range[2] & n_left < lgcm_n
@@ -150,7 +152,11 @@ test_that("metric test maximizes over the admissible cut points only", {
       numeric(1)
     )
     expect_equal(test$statistic, max(by_hand))
-    expect_identical(test$index, admissible[which.max(by_hand)])
+    index <- admissible[which.max(by_hand)]
+    expect_identical(
+      test$cutpoint,
+      (unique(values)[index] + unique(values)[index + 1]) / 2
+    )
   }
 })
 
@@ -158,14 +164,12 @@ test_that("metric test uses the admissible range of sctest_continuous()", {
   # one cut, after 45 of 400 cases: admissible for from = 0.1, not for 0.15
   one_cut <- sorted_process(as.numeric(seq_len(lgcm_n) > 45))
   run <- function(from) {
-    sctest_continuous_permutation(
+    sctest_permutation(
+      "metric",
+      "quadratic",
       one_cut$cov_sort,
       one_cut$scus,
-      from = from,
-      to = 0.85,
-      min.bucket = 0,
-      teststat = "quadratic",
-      nresample = 99L
+      control_list(strucchange.from = from)
     )
   }
   asym <- sctest_continuous(one_cut$cov_sort, one_cut$scus, 0.1, 0.85, 0)
@@ -176,12 +180,12 @@ test_that("metric test uses the admissible range of sctest_continuous()", {
 test_that("ordinal test returns a level label as cut point", {
   set.seed(5)
   ordinal <- sorted_process(factor(sample(1:6, lgcm_n, TRUE), ordered = TRUE))
-  test <- sctest_ordinal_permutation(
+  test <- sctest_permutation(
+    "ordinal",
+    "maximum",
     ordinal$cov_sort,
     ordinal$scus,
-    min.bucket = 0,
-    teststat = "maximum",
-    nresample = 99L
+    control_list()
   )
   expect_true(test$cutpoint %in% levels(ordinal$cov_sort))
   expect_true(test$p.value > 0 && test$p.value <= 1)
@@ -189,19 +193,15 @@ test_that("ordinal test returns a level label as cut point", {
 
 test_that("categorical tests keep the asymptotic cut point and partition", {
   dummy <- sorted_process(factor(lgcm$training))
-  scores <- diff(as.matrix(dummy$scus$process))
-  groups <- droplevels(dummy$cov_sort)
   test <- sctest_permutation(
     "dummy",
-    "maximum",
+    "quadratic",
     dummy$cov_sort,
     dummy$scus,
     control_list()
   )
-  coin_stat <- coin::statistic(
-    coin::independence_test(scores ~ groups, teststat = "maximum")
-  )
-  expect_equal(test$statistic, as.numeric(coin_stat))
+  n_first <- sum(dummy$cov_sort == levels(dummy$cov_sort)[1])
+  expect_equal(test$statistic, hand_quadratic_at(dummy$scus, n_first))
   expect_identical(
     test$cutpoint,
     sctest_dummy(dummy$cov_sort, dummy$scus, 0)$cutpoint
@@ -236,7 +236,7 @@ test_that("categorical tests keep the asymptotic cut point and partition", {
   expect_identical(test$cutpoint, asym$cutpoint)
 })
 
-test_that("coin test drops score columns without variance", {
+test_that("score columns without variance do not change the test", {
   groups <- factor(rep(c("a", "b"), each = 25))
   fake_scus <- function(h) {
     list(process = zoo::zoo(rbind(0, apply(h, 2, cumsum))), nobs = nrow(h))
@@ -244,44 +244,33 @@ test_that("coin test drops score columns without variance", {
   set.seed(1)
   h <- cbind(rnorm(50) + (groups == "b"), 0)
   set.seed(2)
-  with_constant <- with_coin_lm_test(
-    list(statistic = 1),
-    groups,
-    fake_scus(h),
-    "quadratic",
-    99
-  )
-  set.seed(2)
-  without <- with_coin_lm_test(
-    list(statistic = 1),
-    groups,
-    fake_scus(h[, 1, drop = FALSE]),
-    "quadratic",
-    99
-  )
-  expect_identical(with_constant[1:2], without[1:2])
-  expect_identical(
-    with_coin_lm_test(
-      list(statistic = 1),
+  run <- function(h, teststat) {
+    sctest_permutation(
+      "dummy",
+      teststat,
       groups,
-      fake_scus(matrix(0, 50, 2)),
-      "maximum",
-      99
-    ),
-    no_split_result()
-  )
+      fake_scus(h),
+      control_list()
+    )
+  }
+  for (teststat in c("quadratic", "maximum")) {
+    set.seed(2)
+    with_constant <- run(h, teststat)
+    set.seed(2)
+    without <- run(h[, 1, drop = FALSE], teststat)
+    expect_identical(with_constant[1:2], without[1:2])
+    expect_identical(run(matrix(0, 50, 2), teststat), no_split_result())
+  }
 })
 
 test_that("Monte Carlo p-values of 0 become 1 / (B + 1)", {
   strong <- sorted_process(as.numeric(lgcm$agegroup))
-  metric <- sctest_continuous_permutation(
+  metric <- sctest_permutation(
+    "metric",
+    "quadratic",
     strong$cov_sort,
     strong$scus,
-    0.15,
-    0.85,
-    0,
-    "quadratic",
-    99L
+    control_list()
   )
   expect_identical(metric$p.value, 1 / 100)
   dummy <- sorted_process(factor(lgcm$agegroup))
@@ -301,21 +290,19 @@ test_that("no admissible split gives statistic NA and p-value 1", {
   ordinal <- sorted_process(ordered(lgcm$agegroup))
   dummy <- sorted_process(factor(lgcm$training))
   results <- list(
-    sctest_continuous_permutation(
+    sctest_permutation(
+      "metric",
+      "quadratic",
       metric$cov_sort,
       metric$scus,
-      0.15,
-      0.85,
-      big,
-      "quadratic",
-      99L
+      control_list(min.bucket = big)
     ),
-    sctest_ordinal_permutation(
+    sctest_permutation(
+      "ordinal",
+      "maximum",
       ordinal$cov_sort,
       ordinal$scus,
-      big,
-      "maximum",
-      99L
+      control_list(min.bucket = big)
     ),
     sctest_permutation(
       "dummy",

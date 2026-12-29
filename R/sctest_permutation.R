@@ -17,38 +17,21 @@ sctest_permutation <- function(
   cur_col
 ) {
   nresample <- control$permutation.nresample
-  switch(
-    level,
-    metric = sctest_continuous_permutation(
-      cov_sort = cov_sort,
-      scus = scus,
-      from = control$strucchange.from,
-      to = control$strucchange.to,
-      min.bucket = control$min.bucket,
-      teststat = teststat,
-      nresample = nresample
-    ),
-    ordinal = sctest_ordinal_permutation(
-      cov_sort = cov_sort,
-      scus = scus,
-      min.bucket = control$min.bucket,
-      teststat = teststat,
-      nresample = nresample
-    ),
-    # categorical: the asymptotic test supplies the cut point or partition,
-    # coin replaces the statistic and p-value
-    dummy = with_coin_lm_test(
+  n <- scus$nobs
+  process <- as.matrix(scus$process)
+  # libcoin's statistics are undefined if no score column has variance
+  if (!any(apply(diff(process), 2, stats::var) > 0)) {
+    return(no_split_result())
+  }
+  if (level %in% c("dummy", "multinomial")) {
+    # the asymptotic test supplies the cut point or partition and par.contrib
+    res <- if (level == "dummy") {
       sctest_dummy(
         cov_sort = cov_sort,
         scus = scus,
         min.bucket = control$min.bucket
-      ),
-      cov_sort,
-      scus,
-      teststat,
-      nresample
-    ),
-    multinomial = with_coin_lm_test(
+      )
+    } else {
       sctest_multinomial(
         covariate = covariate,
         cov_name = cov_name,
@@ -60,94 +43,49 @@ sctest_permutation <- function(
         cur_col = cur_col,
         cov_sort = cov_sort,
         scus = scus
-      ),
-      cov_sort,
-      scus,
-      teststat,
-      nresample
+      )
+    }
+    if (is.na(res$statistic)) {
+      return(res)
+    }
+    linstat <- libcoin::LinStatExpCov(
+      X = droplevels(cov_sort),
+      Y = diff(process),
+      nresample = nresample
     )
-  )
-}
-
-# metric covariate: permutation analogue of maxLM
-sctest_continuous_permutation <- function(
-  cov_sort,
-  scus,
-  from,
-  to,
-  min.bucket,
-  teststat,
-  nresample
-) {
-  n <- scus$nobs
-  # same admissible left-group sizes and rounding as sctest_continuous()
-  lower <- max(floor(from * n), min.bucket)
-  upper <- min(floor(to * n), n - min.bucket)
-  cov_rounded <- round(cov_sort, digits = 14)
-  cov_values <- unique(cov_rounded)
-  test <- maxstat_permutation(
-    match(cov_rounded, cov_values),
-    scus,
-    lower,
-    upper,
-    teststat,
-    nresample
-  )
-  if (is.na(test$index)) {
-    return(no_split_result())
+    test <- libcoin::doTest(linstat, teststat = teststat, maxselect = FALSE)
+    res$statistic <- test$TestStatistic
+    res$p.value <- max(test$p.value, 1 / (nresample + 1))
+    return(res)
   }
-  test$cutpoint <- (cov_values[test$index] + cov_values[test$index + 1]) / 2
-  test
-}
-
-# ordered factor: permutation analogue of maxLMo
-sctest_ordinal_permutation <- function(
-  cov_sort,
-  scus,
-  min.bucket,
-  teststat,
-  nresample
-) {
-  cov_sort <- droplevels(cov_sort)
-  n <- scus$nobs
-  test <- maxstat_permutation(
-    as.integer(cov_sort),
-    scus,
-    min.bucket,
-    n - min.bucket,
-    teststat,
-    nresample
-  )
-  if (is.na(test$index)) {
-    return(no_split_result())
+  # metric and ordinal: maximum of the per-cut statistics over the cut points
+  # with lower <= left-group size <= upper, as in sctest_continuous() and
+  # sctest_ordinal()
+  if (level == "metric") {
+    cov_sort <- round(cov_sort, digits = 14)
+    values <- unique(cov_sort)
+    lower <- max(floor(control$strucchange.from * n), control$min.bucket)
+    upper <- min(floor(control$strucchange.to * n), n - control$min.bucket)
+  } else {
+    cov_sort <- droplevels(cov_sort)
+    values <- levels(cov_sort)
+    lower <- control$min.bucket
+    upper <- n - control$min.bucket
   }
-  test$cutpoint <- levels(cov_sort)[test$index]
-  test
-}
-
-# libcoin maximum of the per-cut statistics over the cut points with
-# lower <= left-group size <= upper. libcoin only has a symmetric minbucket,
-# so the codes outside the admissible cuts are merged instead.
-maxstat_permutation <- function(
-  cov_codes,
-  scus,
-  lower,
-  upper,
-  teststat,
-  nresample
-) {
-  n_left <- cumsum(tabulate(cov_codes))
-  cuts <- which(n_left >= lower & n_left <= upper & n_left < length(cov_codes))
+  codes <- match(cov_sort, values)
+  # libcoin only has a symmetric minbucket: merge the codes outside the
+  # admissible cuts instead
+  n_left <- cumsum(tabulate(codes))
+  cuts <- which(n_left >= lower & n_left <= upper & n_left < n)
   if (length(cuts) == 0) {
-    return(list(statistic = NA, p.value = 1, index = NA))
+    return(no_split_result())
   }
-  first <- min(cuts)
-  merged_codes <- pmin(pmax(cov_codes, first), max(cuts) + 1L) - first + 1L
-  process <- as.matrix(scus$process)
+  merged <- pmin(pmax(codes, min(cuts)), max(cuts) + 1L) - min(cuts) + 1L
   linstat <- libcoin::LinStatExpCov(
-    X = merged_codes,
+    X = merged,
     Y = diff(process),
-    nresample = nresample
+    nresample = nresample,
+    varonly = TRUE
   )
   test <- libcoin::doTest(
     linstat,
@@ -155,52 +93,20 @@ maxstat_permutation <- function(
     ordered = TRUE,
     minbucket = 0
   )
-  index <- test$index + first - 1L
+  index <- test$index + min(cuts) - 1L
   # asymptotic per-parameter contributions, as in sctest_continuous()
-  par.contrib <- NA
-  if (!is.na(index)) {
-    share <- n_left[index] / scus$nobs
-    par.contrib <- process[n_left[index] + 1, ]^2 / (share * (1 - share))
-  }
+  share <- n_left[index] / n
   list(
     statistic = test$TestStatistic,
     p.value = max(test$p.value, 1 / (nresample + 1)),
-    index = index,
-    par.contrib = par.contrib,
+    cutpoint = if (level == "metric") {
+      (values[index] + values[index + 1]) / 2
+    } else {
+      values[index]
+    },
+    par.contrib = process[n_left[index] + 1, ]^2 / (share * (1 - share)),
     btn.matrix = NA
   )
-}
-
-# coin: permutation analogue of the LM test for categorical covariates
-with_coin_lm_test <- function(
-  test.results,
-  cov_sort,
-  scus,
-  teststat,
-  nresample
-) {
-  if (is.na(test.results$statistic)) {
-    return(test.results)
-  }
-  # coin's p-value fails on score columns without variance
-  scores <- diff(as.matrix(scus$process))
-  has_variance <- apply(scores, 2, stats::var) > 0
-  if (!any(has_variance)) {
-    return(no_split_result())
-  }
-  scores <- scores[, has_variance, drop = FALSE]
-  groups <- droplevels(cov_sort)
-  test <- coin::independence_test(
-    scores ~ groups,
-    teststat = teststat,
-    distribution = coin::approximate(nresample = nresample)
-  )
-  test.results$statistic <- as.numeric(coin::statistic(test))
-  test.results$p.value <- max(
-    as.numeric(coin::pvalue(test)),
-    1 / (nresample + 1)
-  )
-  test.results
 }
 
 # covariates tied at the best p-value, or NULL; warns if the node can split
@@ -247,15 +153,13 @@ permutation_teststat_for <- function(cov_name, teststat) {
   "quadratic"
 }
 
-# called by semtree(): coin and libcoin installed, permutation.teststat valid
-# and naming known covariates
+# called by semtree(): libcoin installed, permutation.teststat valid and
+# naming known covariates
 check_permutation_control <- function(control, covariate_names) {
-  has_coin <- requireNamespace("coin", quietly = TRUE) &&
-    requireNamespace("libcoin", quietly = TRUE)
-  if (!has_coin) {
+  if (!requireNamespace("libcoin", quietly = TRUE)) {
     ui_stop(
-      "score.test = \"permutation\" requires the packages coin and libcoin. ",
-      "Please install them."
+      "score.test = \"permutation\" requires the package libcoin. ",
+      "Please install it."
     )
   }
   teststat <- checked_permutation_teststat(control$permutation.teststat)

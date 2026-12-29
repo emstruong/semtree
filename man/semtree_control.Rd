@@ -137,7 +137,7 @@ growth on very large datasets at the cost of a less exhaustive search.}
 
 \item{score.test}{Character. Distribution of the score tests of
 `method = "score"`: `"asymptotic"` (default) or `"permutation"` (Monte
-Carlo permutation tests; requires the packages coin and libcoin).}
+Carlo permutation tests; requires the package libcoin).}
 
 \item{permutation.teststat}{Character. Permutation test statistic,
 `"quadratic"` (default) or `"maximum"`. A named vector such as

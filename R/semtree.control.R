@@ -86,7 +86,7 @@
 #' @param num_surrogates Integer. Experimental feature. Not for productive use. Number of surrogates for surrogate splitting
 #' @param score.test Character. Distribution of the score tests of
 #' `method = "score"`: `"asymptotic"` (default) or `"permutation"` (Monte
-#' Carlo permutation tests; requires the packages coin and libcoin).
+#' Carlo permutation tests; requires the package libcoin).
 #' @param permutation.teststat Character. Permutation test statistic,
 #' `"quadratic"` (default) or `"maximum"`. A named vector such as
 #' `c("maximum", age = "quadratic")` sets it per covariate; the unnamed element
