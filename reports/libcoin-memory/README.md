@@ -212,9 +212,11 @@ argument or a note in `?doTest` would help.
 ## A second p-value point: ties in the permutation distribution
 
 With discrete scores (e.g. binary or Likert-type indicators), many resampled
-statistics equal the observed one. `doTest()` appears to count only resampled
-statistics *strictly greater* than the observed one, while coin counts
-`>=`, so libcoin's Monte Carlo p-value is too small (liberal). `ties.R`
+statistics equal the observed one. In the ordered maxselect test
+(`doTest(ordered = TRUE)`), libcoin appears to count only resampled
+statistics *strictly greater* than the observed one, while coin, and
+libcoin's own `maxselect = FALSE` path, count `>=`, so the Monte Carlo
+p-value of the ordered maxselect test is too small (liberal). `ties.R`
 (a few seconds, no semtree) shows it with n = 8 and a binary score whose
 observed two-group statistic is 0:
 
