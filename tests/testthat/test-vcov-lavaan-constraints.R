@@ -66,3 +66,22 @@ test_that("score trees on a constrained lavaan model test the root", {
   expect_true(is.numeric(tree$p))
   expect_length(tree$p, 1)
 })
+
+test_that("permutation score trees on a constrained lavaan model test the root", {
+  skip_if_not_installed("coin")
+  skip_if_not_installed("libcoin")
+  dat <- constrained_data()
+  fit <- lavaan(constrained_lgcm, data = dat)
+  control <- semtree_control(
+    method = "score",
+    score.test = "permutation",
+    permutation.nresample = 99,
+    verbose = FALSE
+  )
+  utils::capture.output({
+    tree <- semtree(fit, data = dat, control = control)
+  })
+  expect_false(is.null(tree$result))
+  expect_true(is.numeric(tree$p))
+  expect_length(tree$p, 1)
+})
