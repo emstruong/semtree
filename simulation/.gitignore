@@ -12,6 +12,7 @@ results/*
 !results/timing-summary.rds
 !results/timing_added.rds
 !results/timing_added-summary.rds
+!results/permutation-window.txt
 !results/tables/
 !results/figures/
 hpc/array-plan.rds

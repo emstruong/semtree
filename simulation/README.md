@@ -29,6 +29,7 @@ The paper's likelihood-ratio methods (naive, fair, maxLR) are not rerun.
 | `check-mg-baseline.R` | checks that the MG baseline's LR equals the separate-group LR, with df = 6 |
 | `check-sim5-mechanism.R` | Sim V mechanisms: supLM calibration at n = 100 / 1000 / 10,000, the asymptotic null selection at n = 100 vs 1000, alpha = 1 vs .05 equivalence, trimming windows and X5's cuts |
 | `check-x5-ties.R` | why the asymptotic test under-selects X5 (section 10): the Sim V null path with the shipped `sctest_continuous()` and the same test without its re-window of `to`, paired on identical score processes, at n = 100 and 1000 |
+| `check-permutation-window.R` | which cut points the permutation test should search (section 12): null quantiles of the max-over-cuts statistic by window, and libcoin permutation tests with the trimmed window, `min.bucket` only, all cuts and the linear statistic on simulated scores; writes `results/permutation-window.txt` |
 | `sim-results.R` | reshapes SimDesign output to one row per condition (or replication) and method |
 | `tables.R`, `figures.R` | tinytable (HTML + LaTeX) and ggplot2 (PDF + PNG) into `results/tables/` and `results/figures/` |
 | `hpc/` | SLURM job array for the full run (see `hpc/README.md`); `hpc/check-array.R` checks the `runArraySimulation(parallel = TRUE)` path locally |
@@ -50,6 +51,7 @@ Rscript simulation/run-pilot.R timing_added  # T for rows 100-168, merged into p
 Rscript simulation/run-pilot.R pilot_added   # P for rows 100-168, ~6 core-hours (95 min on 4 cores)
 Rscript simulation/check-sim5-mechanism.R    # optional, ~6 min on 4 cores
 Rscript simulation/check-x5-ties.R           # optional, ~19 min on 4 cores
+Rscript simulation/check-permutation-window.R  # optional, ~15 min on 4 cores
 Rscript simulation/tables.R && Rscript simulation/figures.R
 ```
 
@@ -1046,3 +1048,46 @@ Binomial(96, .5).
 A failed LGCM template is redrawn in 2.0-4.5 percent of draws at N = 96
 (Sims I and II; Sim II's cut-1/6 rows highest); the CFA template of Sims
 III and IV practically never fails (0 of 200 per row in a review check).
+
+## 12. Which cut points the permutation test searches
+
+`check-permutation-window.R` (results in `results/permutation-window.txt`;
+simulated decorrelated scores, q = 6, a mean shift in one score of the
+same noncentrality in every alternative, libcoin, R = 1000, B = 999).
+The asymptotic maxLM test needs a window: its p-value comes from the
+supremum of a standardized Brownian bridge over `[from, to]`, which grows
+without bound as the window widens. The simulated null 95% quantile
+settles at about 20.0 for the window .15-.85 (supLM: 20.01), but rises
+from 18.6 to 23.7 (n = 100 to 10,000) over the `min.bucket` cuts, where
+supLM's approximation stops at 22.22. The permutation p-value is valid
+for any set of cut points fixed in advance, so the window only changes
+power and where the split lands. H0 rejection is 4.3-6.9 percent per
+cell; pooled over n and covariate type it is 5.2-5.4 percent for the
+quadratic and 5.9-6.0 percent for the maximum statistic (MCSE 0.34; the
+same replications enter every window, so the four maximum-statistic
+excesses are one shared deviation). Rejection rates (percent), n = 500,
+distinct covariate,
+quadratic / maximum:
+
+| Change in the covariate | trimmed .15-.85 | `min.bucket` only | all cuts | linear, no cut search |
+|---|---|---|---|---|
+| none (H0) | 4.9 / 5.8 | 4.8 / 5.9 | 5.0 / 6.2 | 5.1 / 5.9 |
+| break at 50% | 64.4 / 75.2 | 56.5 / 68.0 | 53.7 / 65.6 | 65.4 / 74.3 |
+| break at 10% | 33.5 / 41.7 | 52.7 / 65.4 | 51.0 / 62.2 | 24.5 / 26.4 |
+| break at 90% | 34.7 / 41.4 | 54.4 / 64.7 | 52.2 / 62.2 | 24.6 / 25.7 |
+| linear trend | 70.3 / 77.7 | 63.3 / 72.6 | 60.0 / 70.3 | 79.9 / 86.6 |
+| U-shape | 25.1 / 30.3 | 29.1 / 35.0 | 26.4 / 32.9 | 4.5 / 4.5 |
+
+The linear statistic (a correlation between covariate and scores, as in
+`partykit::ctree()`) has no power against the U-shape (3.9-6.6 percent
+in all four n x type cells, the level): the scores shift the same way at
+both ends, the statistic weights the low end negatively and the high end
+positively, and the two cancel. Every cut-point search detects it
+(20.8-35.1 percent). With trimming, a break at 10% is split near the
+window edge (median share .18-.26; about .10 with `min.bucket` only at
+n = 500).
+Caveat: the same window does not make the asymptotic and permutation
+statistics identical. In a separate check on 40 lavaan fits (not in this
+script) with the same window, the permutation quadratic statistic was
+0.56-1.36 times maxLM and chose the same cut in 30-90 percent of fits per
+n x type cell.

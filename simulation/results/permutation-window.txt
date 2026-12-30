@@ -1,0 +1,161 @@
+== Part 1: null 95% quantile, max-over-cuts quadratic statistic ==
+q = 6 ; reps = 2000 
+chi2(6) 95% quantile (single fixed cut): 12.59 
+     n        window sim_q95 supLM_crit
+   100  trim .15-.85   18.10      20.01
+   100 min.bucket 10   18.60      20.62
+   100          none   19.47         NA
+   500  trim .15-.85   19.84      20.01
+   500 min.bucket 10   21.20      21.95
+   500          none   21.94      22.22
+  2000  trim .15-.85   20.15      20.01
+  2000 min.bucket 10   23.29      22.22
+  2000          none   23.75      22.22
+ 10000  trim .15-.85   20.05      20.01
+ 10000 min.bucket 10   23.66      22.22
+ 10000          none   24.00      22.22
+
+== Part 2: permutation tests, B = 999 ; alpha = 0.05 ==
+Replications per cell R = 1000 ; elapsed 14.44116 mins 
+MCSE (pp) at 5%: 0.69 ; maximum MCSE (at 50%): 1.58 
+
+== Rejection rate (%), n = 100 , distinct covariate ==
+          quad trim .15-.85 quad min.bucket 10 quad none quad linear (no cut) maxi trim .15-.85 maxi min.bucket 10 maxi none maxi linear (no cut)
+H0                      4.9                4.8       4.3                  5.2               5.3                5.1       4.8                  5.3
+break 50%              59.6               57.5      51.9                 61.6              69.7               68.2      63.0                 71.5
+break 10%              31.1               46.1      49.1                 22.8              38.7               54.5      59.0                 24.9
+break 90%              29.9               42.4      44.9                 19.7              39.0               54.4      58.5                 23.9
+linear                 65.5               64.5      58.1                 77.0              74.1               72.8      68.1                 84.7
+U-shape                22.2               25.3      25.1                  5.7              26.9               31.8      29.2                  6.5
+
+== Rejection rate (%), n = 100 , 11 tied values covariate ==
+          quad trim .15-.85 quad min.bucket 10 quad none quad linear (no cut) maxi trim .15-.85 maxi min.bucket 10 maxi none maxi linear (no cut)
+H0                      5.0                5.5       5.4                  5.6               6.5                6.3       6.3                  5.9
+break 50%              61.2               60.6      58.9                 59.4              72.8               71.3      69.2                 69.2
+break 10%              22.3               38.7      53.2                 19.4              27.4               43.4      64.0                 20.5
+break 90%              24.9               41.0      53.1                 23.1              28.6               45.8      64.5                 24.2
+linear                 61.4               59.8      58.7                 74.9              71.6               70.8      68.7                 83.6
+U-shape                20.8               23.0      24.6                  3.9              24.7               28.4      30.0                  4.9
+
+== Rejection rate (%), n = 500 , distinct covariate ==
+          quad trim .15-.85 quad min.bucket 10 quad none quad linear (no cut) maxi trim .15-.85 maxi min.bucket 10 maxi none maxi linear (no cut)
+H0                      4.9                4.8       5.0                  5.1               5.8                5.9       6.2                  5.9
+break 50%              64.4               56.5      53.7                 65.4              75.2               68.0      65.6                 74.3
+break 10%              33.5               52.7      51.0                 24.5              41.7               65.4      62.2                 26.4
+break 90%              34.7               54.4      52.2                 24.6              41.4               64.7      62.2                 25.7
+linear                 70.3               63.3      60.0                 79.9              77.7               72.6      70.3                 86.6
+U-shape                25.1               29.1      26.4                  4.5              30.3               35.0      32.9                  4.5
+
+== Rejection rate (%), n = 500 , 11 tied values covariate ==
+          quad trim .15-.85 quad min.bucket 10 quad none quad linear (no cut) maxi trim .15-.85 maxi min.bucket 10 maxi none maxi linear (no cut)
+H0                      6.7                6.0       6.0                  5.9               6.2                6.3       6.3                  6.9
+break 50%              67.5               65.3      65.3                 67.9              76.8               74.1      74.1                 73.7
+break 10%              24.4               56.3      56.3                 22.2              30.8               67.1      67.1                 24.0
+break 90%              27.3               60.7      60.7                 23.8              32.2               71.9      71.9                 26.2
+linear                 69.8               68.0      68.0                 82.1              77.6               75.6      75.6                 86.2
+U-shape                26.4               31.7      31.7                  5.8              29.5               35.1      35.1                  6.6
+
+== Selected cut outside [.15, .85] (% of all replications) ==
+-- n = 100 , distinct 
+          maxi min.bucket 10 maxi none quad min.bucket 10 quad none
+H0                      21.8      53.4               25.9      52.8
+break 50%                3.4       8.4                3.7      10.9
+break 10%               64.5      76.3               60.8      73.6
+break 90%               62.5      75.8               59.6      74.4
+linear                   7.5      12.2                8.7      15.0
+U-shape                 35.7      50.9               36.7      53.9
+-- n = 100 , 11 tied values 
+          maxi min.bucket 10 maxi none quad min.bucket 10 quad none
+H0                      16.5      28.8               19.1      32.1
+break 50%                1.9       4.1                2.7       5.5
+break 10%               43.6      81.4               40.5      75.6
+break 90%               44.2      79.5               40.1      73.9
+linear                   5.5       8.7                7.4      11.8
+U-shape                 21.3      34.5               23.5      37.6
+-- n = 500 , distinct 
+          maxi min.bucket 10 maxi none quad min.bucket 10 quad none
+H0                      52.8      62.3               53.5      63.0
+break 50%                8.2       9.6               11.8      15.1
+break 10%               85.9      86.9               80.0      81.4
+break 90%               86.6      87.5               81.0      82.0
+linear                  13.8      15.7               18.1      20.4
+U-shape                 57.0      60.0               57.2      60.6
+-- n = 500 , 11 tied values 
+          maxi min.bucket 10 maxi none quad min.bucket 10 quad none
+H0                      27.1      27.1               29.6      29.6
+break 50%                3.7       3.7                4.9       4.9
+break 10%               84.0      84.0               78.7      78.7
+break 90%               85.3      85.3               79.4      79.4
+linear                   6.8       6.8                7.3       7.3
+U-shape                 34.5      34.5               34.1      34.1
+
+== Same, among rejections only (% of rejected replications) ==
+-- n = 100 , distinct 
+          maxi min.bucket 10 maxi none quad min.bucket 10 quad none
+H0                      13.7      43.8               14.6      44.2
+break 50%                1.0       1.9                1.2       2.9
+break 10%               71.4      78.3               68.1      74.5
+break 90%               74.1      80.2               69.6      78.6
+linear                   4.7       6.2                5.9       9.6
+U-shape                 41.8      51.7               37.5      57.4
+-- n = 100 , 11 tied values 
+          maxi min.bucket 10 maxi none quad min.bucket 10 quad none
+H0                       7.9      23.8               14.5      29.6
+break 50%                0.8       1.0                1.5       2.0
+break 10%               69.6      88.8               68.2      85.0
+break 90%               70.1      85.9               64.4      79.8
+linear                   4.0       5.1                4.3       7.7
+U-shape                 26.8      37.3               23.9      37.0
+-- n = 500 , distinct 
+          maxi min.bucket 10 maxi none quad min.bucket 10 quad none
+H0                      45.8      54.8               47.9      52.0
+break 50%                4.0       4.3                6.5       6.9
+break 10%               90.8      91.3               84.4      84.3
+break 90%               89.0      89.9               85.1      85.4
+linear                   9.5      10.5               12.0      12.8
+U-shape                 56.0      58.4               61.2      61.7
+-- n = 500 , 11 tied values 
+          maxi min.bucket 10 maxi none quad min.bucket 10 quad none
+H0                      23.8      23.8               21.7      21.7
+break 50%                0.7       0.7                2.3       2.3
+break 10%               91.5      91.5               86.1      86.1
+break 90%               91.5      91.5               88.3      88.3
+linear                   4.1       4.1                5.1       5.1
+U-shape                 36.5      36.5               34.7      34.7
+
+== Median share of the selected cut (break alternatives) ==
+-- n = 100 , distinct 
+          maxi min.bucket 10 maxi none maxi trim .15-.85 quad min.bucket 10 quad none quad trim .15-.85
+break 50%               0.50      0.50              0.50              0.510      0.51              0.51
+break 10%               0.13      0.11              0.19              0.130      0.11              0.20
+break 90%               0.87      0.89              0.82              0.865      0.89              0.81
+-- n = 100 , 11 tied values 
+          maxi min.bucket 10 maxi none maxi trim .15-.85 quad min.bucket 10 quad none quad trim .15-.85
+break 50%               0.55      0.55              0.55               0.54      0.55              0.54
+break 10%               0.17      0.10              0.25               0.17      0.10              0.26
+break 90%               0.83      0.90              0.75               0.82      0.89              0.74
+-- n = 500 , distinct 
+          maxi min.bucket 10 maxi none maxi trim .15-.85 quad min.bucket 10 quad none quad trim .15-.85
+break 50%              0.506     0.506             0.506              0.502     0.502             0.502
+break 10%              0.104     0.104             0.176              0.106     0.106             0.188
+break 90%              0.896     0.896             0.816              0.894     0.894             0.808
+-- n = 500 , 11 tied values 
+          maxi min.bucket 10 maxi none maxi trim .15-.85 quad min.bucket 10 quad none quad trim .15-.85
+break 50%              0.544     0.544             0.542              0.544     0.544             0.544
+break 10%              0.096     0.096             0.242              0.096     0.096             0.254
+break 90%              0.906     0.906             0.784              0.904     0.904             0.747
+
+== Median number of admissible cuts ==
+                   min.bucket 10 none trim .15-.85
+100 11 tied values             9   10            8
+100 distinct                  81   99           71
+500 11 tied values            10   10            8
+500 distinct                 481  499          351
+
+== H0 rejection rate (%), pooled over n and covariate type ==
+                maximum quadratic
+linear (no cut)    6.00      5.45
+min.bucket 10      5.90      5.27
+none               5.90      5.18
+trim .15-.85       5.95      5.38
+MCSE (pp): 0.34 
