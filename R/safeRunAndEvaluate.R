@@ -2,7 +2,11 @@
 #' Fit a model and return the negative two log-likelihood
 #'
 #' @noRd
-safeRunAndEvaluate <- function(model, return.model=FALSE)
+safeRunAndEvaluate <- function(
+  model,
+  return.model = FALSE,
+  lavaan.options = lavaan_fit_options()
+)
 {
 	# this is to trick the strict CRAN check which hates
   # OpenMx style, actually this can be removed in future
@@ -31,7 +35,21 @@ safeRunAndEvaluate <- function(model, return.model=FALSE)
   else if(inherits(model,"lavaan")){
     data <- data.frame(model@Data@X[[1]])
     colnames(data) <- model@Data@ov$name
-    modelrun <- try(suppressWarnings(eval(parse(text=paste("lavaan::",model@Options$model.type,'(lavaan::parTable(model),data=data,missing=\'',model@Options$missing,'\')',sep="")))),silent=T)
+    fitfun <- getExportedValue("lavaan", model@Options$model.type)
+    modelrun <- try(
+      suppressWarnings(do.call(
+        "fitfun",
+        c(
+          list(
+            quote(lavaan::parTable(model)),
+            data = quote(data),
+            missing = model@Options$missing
+          ),
+          lavaan.options
+        )
+      )),
+      silent = TRUE
+    )
     if (is(modelrun,"try-error")) {
       #if(control$verbose){message("try error found...")}
       return(NA)

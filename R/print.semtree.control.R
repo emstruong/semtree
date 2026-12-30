@@ -21,6 +21,7 @@ print.semtree.control <- function(x, ...)
 	ui_bullet("Use all Cases: ", x$use.all,"\n");
 	ui_bullet("Verbosity: ", x$verbose, "\n")  ;
 	ui_bullet("Progress Bar: ", x$progress.bar, "\n")  ;
+	ui_bullet("lavaan fast node fits: ", isTRUE(x$lavaan.fast), "\n")
 	if(!is.null(x$seed)){ui_bullet("Seed: ", x$seed, "\n")}
   else{ui_bullet("Seed: uninitialized")}
 }
