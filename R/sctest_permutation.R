@@ -140,43 +140,12 @@ permutation_ties <- function(results, p_best, selected, split, alpha) {
   ties
 }
 
-# statistic for one covariate: its named entry, else the unnamed one,
-# else "quadratic"
-permutation_teststat_for <- function(cov_name, teststat) {
-  nm <- names(teststat)
-  if (cov_name %in% nm) {
-    return(teststat[[match(cov_name, nm)]])
-  }
-  if (any(nm == "")) {
-    return(teststat[nm == ""][[1]])
-  }
-  "quadratic"
-}
-
-# called by semtree(): libcoin installed, permutation.teststat valid and
-# naming known covariates
-check_permutation_control <- function(control, covariate_names) {
-  if (!requireNamespace("libcoin", quietly = TRUE)) {
-    ui_stop(
-      "score.test = \"permutation\" requires the package libcoin. ",
-      "Please install it."
-    )
-  }
-  teststat <- checked_permutation_teststat(control$permutation.teststat)
-  listed <- names(teststat)
-  unknown <- setdiff(listed[listed != ""], covariate_names)
-  if (length(unknown) > 0) {
-    ui_stop(
-      "permutation.teststat names unknown covariates: ",
-      paste(unknown, collapse = ", ")
-    )
-  }
-  teststat
-}
-
-# permutation.teststat: valid values, at most one unnamed element, no
-# duplicated names; unnamed elements get the name ""
-checked_permutation_teststat <- function(teststat) {
+# semtree_control() and, again for hand-edited control lists, semtree():
+# permutation.teststat as valid statistics with at most one unnamed element
+# (named "") and permutation.nresample as an integer. With covariate_names,
+# also libcoin installed and the statistic resolved to one per covariate.
+parse_permutation_control <- function(control, covariate_names = NULL) {
+  teststat <- control$permutation.teststat
   invalid <- setdiff(teststat, c("quadratic", "maximum"))
   if (!is.character(teststat) || length(teststat) == 0 || length(invalid) > 0) {
     ui_stop(
@@ -188,18 +157,52 @@ checked_permutation_teststat <- function(teststat) {
     names(teststat) <- rep("", length(teststat))
   }
   nm <- names(teststat)
+  listed <- nm[nm != ""]
   if (sum(nm == "") > 1) {
     ui_stop(
       "permutation.teststat may contain at most one unnamed element ",
       "(the statistic for unlisted covariates)."
     )
   }
-  listed <- nm[nm != ""]
   if (anyDuplicated(listed) > 0) {
     ui_stop(
       "permutation.teststat contains duplicated covariate names: ",
       paste(unique(listed[duplicated(listed)]), collapse = ", ")
     )
   }
-  teststat
+  nresample <- control$permutation.nresample
+  is_count <- is.numeric(nresample) &&
+    length(nresample) == 1 &&
+    is.finite(nresample) &&
+    nresample >= 1 &&
+    nresample == round(nresample)
+  if (!is_count) {
+    ui_stop("permutation.nresample must be a single positive whole number.")
+  }
+  control$permutation.nresample <- as.integer(nresample)
+  control$permutation.teststat <- teststat
+  if (is.null(covariate_names)) {
+    return(control)
+  }
+  if (!requireNamespace("libcoin", quietly = TRUE)) {
+    ui_stop(
+      "score.test = \"permutation\" requires the package libcoin. ",
+      "Please install it."
+    )
+  }
+  unknown <- setdiff(listed, covariate_names)
+  if (length(unknown) > 0) {
+    ui_stop(
+      "permutation.teststat names unknown covariates: ",
+      paste(unknown, collapse = ", ")
+    )
+  }
+  default <- if (any(nm == "")) teststat[[match("", nm)]] else "quadratic"
+  resolved <- stats::setNames(
+    rep(default, length(covariate_names)),
+    covariate_names
+  )
+  resolved[listed] <- teststat[listed]
+  control$permutation.teststat <- resolved
+  control
 }

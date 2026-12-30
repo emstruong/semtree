@@ -228,18 +228,9 @@ semtree_control <-
     options$num_surrogates = num_surrogates
     # score test distribution and permutation test settings
     options$score.test <- match.arg(score.test)
-    options$permutation.teststat <- checked_permutation_teststat(
-      permutation.teststat
-    )
-    is_count <- is.numeric(permutation.nresample) &&
-      length(permutation.nresample) == 1 &&
-      is.finite(permutation.nresample) &&
-      permutation.nresample >= 1 &&
-      permutation.nresample == round(permutation.nresample)
-    if (!is_count) {
-      ui_stop("permutation.nresample must be a single positive whole number.")
-    }
-    options$permutation.nresample <- as.integer(permutation.nresample)
+    options$permutation.teststat <- permutation.teststat
+    options$permutation.nresample <- permutation.nresample
+    options <- parse_permutation_control(options)
     
     class(options) <- "semtree.control"
     

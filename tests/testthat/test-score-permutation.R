@@ -99,15 +99,38 @@ test_that("semtree_control has asymptotic defaults and validates input", {
   quiet_error(score.test = "exact")
 })
 
-test_that("permutation.teststat is resolved per covariate", {
-  resolve <- function(cov_name, teststat) {
+test_that("semtree() resolves permutation.teststat to one per covariate", {
+  resolve <- function(teststat) {
     ctrl <- semtree_control(permutation.teststat = teststat)
-    permutation_teststat_for(cov_name, ctrl$permutation.teststat)
+    parse_permutation_control(ctrl, c("x1", "x2"))$permutation.teststat
   }
-  mixed <- c("maximum", x2 = "quadratic")
-  expect_identical(resolve("x2", mixed), "quadratic")
-  expect_identical(resolve("x1", mixed), "maximum")
-  expect_identical(resolve("x1", c(x2 = "maximum")), "quadratic")
+  expect_identical(
+    resolve(c("maximum", x2 = "quadratic")),
+    c(x1 = "maximum", x2 = "quadratic")
+  )
+  expect_identical(
+    resolve(c(x2 = "maximum")),
+    c(x1 = "quadratic", x2 = "maximum")
+  )
+  # parsing a resolved control again changes nothing
+  ctrl <- semtree_control(permutation.teststat = c(x2 = "maximum"))
+  once <- parse_permutation_control(ctrl, c("x1", "x2"))
+  expect_identical(parse_permutation_control(once, c("x1", "x2")), once)
+})
+
+test_that("hand-edited permutation settings are parsed again by semtree()", {
+  ctrl <- semtree_control(method = "score", score.test = "permutation")
+  edited <- function(name, value) {
+    ctrl[[name]] <- value
+    output <- suppressWarnings(utils::capture.output(
+      expect_error(semtree(lgcm_fit, data = lgcm, control = ctrl))
+    ))
+    expect_true(any(grepl(name, output, fixed = TRUE)))
+  }
+  edited("permutation.teststat", "max")
+  edited("permutation.teststat", c("maximum", "quadratic"))
+  edited("permutation.nresample", 0)
+  edited("permutation.nresample", "99")
 })
 
 test_that("unknown covariate names in permutation.teststat are an error", {

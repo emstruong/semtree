@@ -109,10 +109,7 @@ ScoreSplit <- function(model = NULL, mydata = NULL, control = NULL,
       }
       
       if (permutation) {
-        teststat <- permutation_teststat_for(
-          cur.name,
-          control$permutation.teststat
-        )
+        teststat <- control$permutation.teststat[[cur.name]]
         cur.test <- paste0(cur.test, " (permutation, ", teststat, ")")
       }
 
