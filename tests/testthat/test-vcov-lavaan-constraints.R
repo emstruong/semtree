@@ -68,7 +68,6 @@ test_that("score trees on a constrained lavaan model test the root", {
 })
 
 test_that("permutation score trees on a constrained lavaan model test the root", {
-  skip_if_not_installed("coin")
   skip_if_not_installed("libcoin")
   dat <- constrained_data()
   fit <- lavaan(constrained_lgcm, data = dat)

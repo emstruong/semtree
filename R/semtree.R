@@ -438,8 +438,7 @@ semtree <- function(model, data = NULL, control = NULL, constraints = NULL,
     }
   }
 
-  # permutation score tests: coin and libcoin installed, one statistic per
-  # covariate
+  # permutation score tests: libcoin installed, one statistic per covariate
   if (
     control$method == "score" && identical(control$score.test, "permutation")
   ) {

@@ -5,7 +5,7 @@
 - New native plot function that supports customizable tree plots with diagrams
 - New vignette for helper functions
 - `semtree_control(score.test = "permutation")` uses Monte Carlo permutation
-  score tests (via coin and libcoin) instead of the asymptotic ones, with
+  score tests (via libcoin) instead of the asymptotic ones, with
   `permutation.teststat` and `permutation.nresample`.
 
 ## Bug fixes
